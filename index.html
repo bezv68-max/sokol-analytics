@@ -1647,7 +1647,11 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       .winter-card { min-width:0; overflow:hidden; padding:0; }
       .winter-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px 20px; flex-wrap:wrap; }
       .winter-heading h3 { margin:0; font-size:16px; }
-      .winter-heading small { color:#58677c; }
+      .winter-heading small { color:#58677c; margin-inline-start:auto; }
+      .winter-heading { justify-content:flex-start; }
+      .winter-play { width:30px; height:30px; padding:0; border:1px solid #c6d4dd; border-radius:50%; background:#f3f8fa; color:#254965; cursor:pointer; }
+      .winter-play:hover { background:#deebf1; }
+      .winter-play:focus-visible { outline:2px solid #247988; outline-offset:2px; }
       .winter-frame { position:relative; isolation:isolate; background:radial-gradient(ellipse at 18% 105%,#51838a,transparent 60%),linear-gradient(115deg,#162d4b,#243e61 65%,#344968); color:white; }
       .winter-frame:before { content:""; position:absolute; inset:0; pointer-events:none; background-image:radial-gradient(1.5px 1.5px at 12px 16px,#fff 70%,transparent),radial-gradient(1px 1px at 45px 37px,#c2e4ee 70%,transparent); background-size:77px 59px,113px 83px; opacity:.65; animation:winter-snow 12s linear infinite; }
       @keyframes winter-snow { to { background-position:-231px 59px,-226px 83px; } }
@@ -1675,8 +1679,12 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       .winter-jet,.winter-brakes { display:none; }
       [data-gait="lead"] .winter-jet { display:block; transform-origin:86px 44px; animation:winter-thrust .18s ease-in-out infinite alternate; }
       @keyframes winter-thrust { to { transform:scale(.72,.82); } }
-      .winter-first .winter-label { outline:2px solid #ffcf57; outline-offset:2px; box-shadow:0 0 10px #ffc74799; }
-      .winter-first .winter-nose { fill:#ff3748; filter:drop-shadow(0 0 3px #ff253d); }
+      .winter-actor[data-place="1"] { --winter-medal:#ffcf57; }
+      .winter-actor[data-place="2"] { --winter-medal:#d5dfec; }
+      .winter-actor[data-place="3"] { --winter-medal:#d39568; }
+      .winter-actor[data-place] .winter-label { outline:2px solid var(--winter-medal); outline-offset:2px; }
+      .winter-personal .winter-art { filter:drop-shadow(0 0 2px white) drop-shadow(0 0 6px #87edff); }
+      @media (max-width:680px) { .winter-heading small { flex-basis:100%; } }
       .winter-seated .winter-leg { display:none; }
       .winter-seated .winter-brakes { display:block; transform-origin:58px 52px; animation:winter-brace .68s ease-in-out infinite alternate; }
       @keyframes winter-brace { to { transform:rotate(-7deg); } }
@@ -1686,7 +1694,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       .winter-summary strong,.winter-summary small { display:block; }
       .winter-summary small { color:var(--text-muted); margin-top:3px; }
       .winter-total progress { display:block; width:100%; height:10px; margin-top:8px; accent-color:#158476; }
-      .winter-speed { display:flex; gap:10px; align-items:center; }
+      .winter-speed { display:flex; flex:0 1 255px; gap:10px; align-items:center; }
       .winter-speed svg { width:56px; height:37px; }
       .winter-tip strong { display:block; }
       @media(prefers-reduced-motion:reduce) { .winter-frame:before,.winter-leg,[data-gait="lead"] .winter-sparks { animation:none; } }
@@ -3678,6 +3686,7 @@ firebase/app/dist/esm/index.esm.js:
 
       return {
         activeDays,
+        history: winterHistory(allDates, activeDatesList, visits, employees),
         daysInMonth,
         remCalendarDays,
         kcAvg,
@@ -6084,6 +6093,8 @@ firebase/app/dist/esm/index.esm.js:
 
       const names = new Set(employees.map(emp => emp.name));
       mountWinterFlight({
+        history: winterHistory(allDates, activeDates, visits, employees),
+        daysInMonth,
         profiles: flightRows.map(row => ({
           name: row.name, sv: row.emp.sv, plan: row.plan, vis: row.visits, forecastPct: row.forecastNum
         })),
@@ -10315,11 +10326,33 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
     }
 
 
+    function winterHistory(allDates, activeDates, visits, employees) {
+      const staff = new Set(employees.map(emp => emp.name));
+      const counts = new Map(allDates.map(date => [date, new Map()]));
+      let last = activeDates.at(-1) || '';
+      for (const visit of visits) {
+        const day = counts.get(visit.date);
+        if (!day || !staff.has(visit.staff) || visit.visitType === 'Повторный визит') continue;
+        day.set(visit.staff, (day.get(visit.staff) || 0) + 1);
+        if (visit.date > last) last = visit.date;
+      }
+      let activeDays = 0, total = 0;
+      const cumulative = new Map();
+      return allDates.filter(date => date <= last).map(date => {
+        if (activeDates.includes(date)) activeDays++;
+        for (const [name, count] of counts.get(date)) {
+          cumulative.set(name, (cumulative.get(name) || 0) + count);
+          total += count;
+        }
+        return {date, activeDays, total, visits: Object.fromEntries(cumulative)};
+      });
+    }
+
     function createWinterFlight() {
       const root = document.createElement('section');
       root.className = 'section-card winter-card';
       root.setAttribute('aria-label', 'Новогодняя упряжка');
-      root.innerHTML = `<div class="winter-heading"><h3>Новогодняя упряжка</h3><small></small></div>
+      root.innerHTML = `<div class="winter-heading"><h3>Новогодняя упряжка</h3><button type="button" class="winter-play"></button><small></small></div>
         <div class="winter-frame">
           <svg aria-hidden="true" viewBox="0 0 1000 85" preserveAspectRatio="none" style="position:absolute;bottom:0;width:100%;height:45px;opacity:.5">
             <path fill="#42687a" d="M0 58 87 33 140 45 263 10 380 57 490 26 600 50 690 15 820 54 947 23 1000 40V85H0Z"/>
@@ -10363,6 +10396,45 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
       const sleighState = {el:sleigh};
       let selected = null, pinned = false, frame = 0, previous = 0, onScreen = true;
       let packageRef, demoStep = -1;
+      const play = root.querySelector('.winter-play');
+      let timer = 0, dayIndex = -1;
+      function setPlaying(playing) {
+        play.textContent = playing ? 'Ⅱ' : '▶';
+        play.title = playing ? 'Приостановить' : dayIndex >= 0 && dayIndex < packageRef.history.length - 1
+          ? 'Продолжить воспроизведение' : 'Показать результаты по дням';
+        play.setAttribute('aria-label', play.title);
+      }
+      function stopPlayback() {
+        clearTimeout(timer);
+        timer = 0;
+        setPlaying(false);
+      }
+      function advanceDay() {
+        if (!root.isConnected) { stopPlayback(); return; }
+        dayIndex++;
+        const day = packageRef.history[dayIndex];
+        const dateLabel = new Date(day.date + 'T12:00:00').toLocaleDateString('ru-RU', {day:'numeric', month:'long'});
+        if (dayIndex === packageRef.history.length - 1) {
+          render(packageRef, packageRef.profiles, dateLabel);
+          stopPlayback();
+          return;
+        }
+        const rows = packageRef.profiles.map(row => {
+          const vis = day.visits[row.name] || 0;
+          const forecastPct = row.plan > 0 ? vis / Math.max(1, day.activeDays) * packageRef.daysInMonth / row.plan * 100 : 0;
+          return {...row, vis, forecastPct};
+        });
+        const kcTotals = packageRef.kcTotals && {...packageRef.kcTotals, vis:day.total};
+        render({...packageRef, kcTotals, activeDays:day.activeDays,
+          remCalendarDays:packageRef.daysInMonth - Number(day.date.slice(-2))}, rows, dateLabel);
+        timer = setTimeout(advanceDay, 1200);
+        setPlaying(true);
+      }
+      play.addEventListener('click', () => {
+        if (timer) { stopPlayback(); return; }
+        if (dayIndex === packageRef.history.length - 1) dayIndex = -1;
+        advanceDay();
+      });
       let front = [], rear = [];
       let layoutWidth = 0;
 
@@ -10375,25 +10447,31 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
         const rowHeight = width < 440 ? 164 : 148;
         const available = columns - 1;
         const total = front.length + rear.length;
-        const rearColumns = rear.length && Math.min(rear.length, front.length
-          ? Math.max(1, Math.min(available - 1, Math.round(available * rear.length / total)))
-          : available);
+        // Reserve enough rows for any split around the sleigh at this viewport width.
+        const rows = Math.max(1, Math.ceil((total - 1) / (available - 1)));
+        const rearColumns = Math.min(rear.length, available - Math.ceil(front.length / rows),
+          Math.max(Math.ceil(rear.length / rows), Math.round(available * rear.length / (total || 1))));
         const frontColumns = Math.min(front.length, available - rearColumns);
         const slot = Math.min(126, width / (rearColumns + 1 + frontColumns));
         const left = (width - slot * (rearColumns + 1 + frontColumns)) / 2;
-        const rows = Math.max(1, Math.ceil(rear.length / (rearColumns || 1)), Math.ceil(front.length / (frontColumns || 1)));
         world.style.setProperty('--winter-slot', slot + 'px');
         world.style.height = (48 + rows * rowHeight) + 'px';
 
         function position(item, column, row) {
-          item.targetX = left + column * slot;
+          const targetX = left + column * slot;
           const drift = Math.sin((item.phase || 0) * 13.7);
-          item.targetY = 36 + row * rowHeight + drift * 10 + Math.sin(column * 2.3) * 5;
+          const targetY = 36 + row * rowHeight + drift * 10 + Math.sin(column * 2.3) * 5;
+          if (targetX === item.targetX && targetY === item.targetY) return;
+          item.targetX = targetX;
+          item.targetY = targetY;
           if (resized || item.x == null) {
             item.x = item.targetX;
             item.baseY = item.targetY;
             item.el.style.transform = `translate(${item.x}px,${item.baseY}px)`;
           }
+          item.fromX = item.x;
+          item.fromY = item.baseY;
+          item.moveStart = performance.now();
         }
         function positionGroup(group, count, start) {
           const fullColumns = group.length % count;
@@ -10471,28 +10549,28 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
       }
       root.onkeydown=e=>{ if(e.key==='Escape') closeTip(); };
       root.onpointerdown=e=>{ if(!e.target.closest('button')) closeTip(); };
-      function move(item,t,blend) {
-        function approach(current, target) {
-          return current == null || Math.abs(target-current)<.2 ? target : current+(target-current)*blend;
-        }
-        item.x=approach(item.x,item.targetX);
-        item.baseY=approach(item.baseY,item.targetY);
+      function move(item,now,elapsed) {
+        const progress = reduce.matches ? 1 : Math.max(0, Math.min(1, (now-item.moveStart)/950));
+        const eased = progress * progress * (3 - 2 * progress);
+        item.x = item.fromX + (item.targetX-item.fromX)*eased;
+        item.baseY = item.fromY + (item.targetY-item.fromY)*eased;
         const speed={lead:9,steady:6,drag:4};
-        const wave=item===sleighState ? Math.sin(t*2)*2.5 : Math.sin(t*(speed[item.gait]||3)+item.phase)*(item.gait==='lead'?3.8:2);
+        item.wavePhase = (item.wavePhase ?? item.phase ?? 0) + elapsed * (item===sleighState ? 2 : speed[item.gait] || 3);
+        const wave=Math.sin(item.wavePhase)*(item===sleighState ? 2.5 : item.gait==='lead'?3.8:2);
         item.y=item.baseY+(reduce.matches ? 0 : wave);
         item.el.style.transform=`translate(${item.x.toFixed(2)}px,${item.y.toFixed(2)}px)`;
       }
       function draw(now) {
         frame=0;
         if(!root.isConnected || !onScreen) return;
-        const blend=reduce.matches ? 1 : 1-Math.exp(-Math.min(64,now-previous)/145);
+        const elapsed=Math.min(64,now-previous)/1000;
         previous=now;
         if (!layoutWidth) return;
-        move(sleighState,now/1000,blend);
+        move(sleighState,now,elapsed);
         const artScale=Math.min(sleigh.offsetWidth,108)/116;
         const center=sleigh.offsetWidth/2;
         for(const d of deer.values()) {
-          move(d,now/1000,blend);
+          move(d,now,elapsed);
           const rear=d.gait==='drag'||d.gait==='neutral';
           const a=sleighState.x+center+(rear?-43:18)*artScale, b=d.x+center+19*artScale;
           const y=sleighState.y+(rear?46:36), end=d.y+34;
@@ -10509,7 +10587,13 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
         const changed=packageRef!==pkg;
         if(changed) demoStep=-1;
         packageRef=pkg;
+        dayIndex=-1;
+        stopPlayback();
+        play.hidden=!pkg.history?.length || !pkg.profiles.length || demoStep>=0;
         const rows=demoStep<0 ? pkg.profiles : demoProfiles(demoStep);
+        render(pkg, rows);
+      }
+      function render(pkg, rows, dateLabel='') {
         const seen=new Map(), active=new Set();
         const order=rows.map((row,index)=>{
           const identity=JSON.stringify([row.name,row.sv]);
@@ -10528,21 +10612,24 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
           d.pct=valid ? (crossesThreshold ? String(d.score) : d.score.toFixed(1))+'%' : 'Без прогноза';
           d.el.dataset.gait=d.gait;
           d.el.classList.toggle('winter-seated',valid && d.score<60);
-          d.el.classList.remove('winter-first');
+          d.el.classList.toggle('winter-personal', demoStep<0 && row.name===pkg.profile?.name);
           d.el.querySelector('.winter-pose').setAttribute('transform',valid && d.score<60?'rotate(27 56 43)':d.gait==='drag'?'rotate(9 56 43)':d.gait==='lead'?'rotate(-7 56 43)':'');
           d.el.querySelector('.winter-label span').textContent=row.name;
           d.el.querySelector('b').textContent=d.pct;
           return d;
-        }).sort((a,b)=>a.score===b.score?0:a.score-b.score);
+        }).sort((a,b)=>a.score===b.score ? b.row.name.localeCompare(a.row.name,'ru') : a.score-b.score);
+        order.forEach((item,index) => {
+          const place = order.length - index;
+          if (place <= 3 && Number.isFinite(item.score)) item.el.dataset.place = String(place);
+          else delete item.el.dataset.place;
+        });
         for(const [key,d] of deer) if(!active.has(key)) { d.el.remove(); d.rope.remove(); deer.delete(key); }
         closeTip();
-        const winner=order.at(-1);
-        if (winner && Number.isFinite(winner.score)) winner.el.classList.add('winter-first');
         updateTotals(rows,pkg);
         rear=order.filter(item=>item.score<95);
         front=order.filter(item=>item.score>=95);
         layout();
-        root.querySelector('small').textContent=(demoStep<0?'':'Демо · ')+ 'Прогноз по визитам · '+rows.length+' сотр.';
+        root.querySelector('small').textContent=(dateLabel ? dateLabel+' · ' : '')+(demoStep<0?'':'Демо · ')+ 'Прогноз по визитам · '+rows.length+' сотр.';
         wake();
       }
       function updateTotals(rows,pkg) {
