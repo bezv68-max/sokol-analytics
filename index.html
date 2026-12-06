@@ -1675,6 +1675,91 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
   }
 </style><style>
+    #deerEntry { display:inline-flex; align-items:center; gap:9px; flex-wrap:wrap; padding:8px 12px; border:1px solid #fecdd3; border-radius:12px; background:#fff1f2; color:#9f1239; font-weight:700; cursor:pointer; }
+    #deerEntry span { background:white; padding:4px 8px; border-radius:8px; font-size:12px; }
+    #deerEntry:disabled { opacity:.65; cursor:default; }
+    body:has(#deerWardrobe[open]) { overflow:hidden; }
+    #deerWardrobe { --step:136px; --pad:24px; width:min(990px,96vw); max-width:96vw; max-height:92dvh; margin:auto; padding:0; border:none; border-radius:21px; color:#192438; background:white; box-shadow:0 24px 100px #1021404d; font-size:14px; overscroll-behavior:contain; scrollbar-width:thin; }
+    #deerWardrobe::backdrop { background:#13213b85; backdrop-filter:blur(4px); }
+    #deerWardrobe button { border:0; cursor:pointer; color:inherit; font-size:13px; font-weight:650; background:transparent; border-radius:10px; padding:0; }
+    #deerWardrobe button:focus-visible,#deerEntry:focus-visible { outline:3px solid #2087ca; outline-offset:2px; }
+    #deerWardrobe button:disabled,#deerWardrobe[aria-busy] .dw-controls button { opacity:.52; cursor:not-allowed; }
+    #deerWardrobe button:not(:disabled):hover,#deerEntry:hover { filter:brightness(.95); }
+    .dw-head { display:flex; justify-content:space-between; align-items:center; position:sticky; top:0; z-index:4; background:#fff; padding:17px var(--pad); border-bottom:1px solid #e7eaf0; }
+    .dw-head h2 { font-size:21px; font-weight:800; letter-spacing:-.5px; margin:0 0 3px; }
+    .dw-head small,.dw-controls small { font-size:12px; color:#58677d; }
+    #deerWardrobe .dw-head button { width:34px; height:34px; flex:none; font-size:24px; background:#f1f4f8; color:#44526a; }
+    .dw-body { padding:18px var(--pad) 24px; }
+    .dw-stats { display:grid; grid-template-columns:1fr 1.55fr 1.35fr; gap:12px; color:#52617a; font-size:12px; }
+    .dw-stats>div { display:flex; justify-content:center; flex-direction:column; border:1px solid #e2e8f0; border-radius:15px; padding:12px 16px; background:#fafbfd; }
+    .dw-stats .dw-money { background:linear-gradient(120deg,#fff1f3,#fff9f7); border-color:#ffdde3; color:#99344d; }
+    .dw-money strong { color:#ae123d; line-height:1.1; margin-top:4px; font-size:32px; font-variant-numeric:tabular-nums; }
+    .dw-stats .dw-target { flex-direction:row; align-items:center; gap:12px; justify-content:flex-start; background:white; }
+    .dw-target b { display:block; margin:3px 0 5px; color:#18243a; font-size:14px; }
+    #deerWardrobe .dw-target button { font-size:12px; color:var(--primary); margin-right:9px; }
+    #deerWardrobe .dw-target [data-action=clear] { color:#63738a; }
+    .dw-target .dw-sprite { background:#e4edfa; width:76px; flex:none; border-radius:12px; }
+    .dw-pity { gap:8px; }
+    .dw-pity b { float:right; color:#433575; }
+    .dw-pity progress { display:block; appearance:none; width:100%; height:5px; margin-top:5px; border:0; }
+    .dw-pity progress::-webkit-progress-bar { background:#e6eaf1; border-radius:6px; }
+    .dw-pity progress::-webkit-progress-value { background:#9164df; border-radius:6px; }
+    .dw-pity div+div progress::-webkit-progress-value { background:#e7a225; }
+    .dw-reel { position:relative; overflow:hidden; background:linear-gradient(115deg,#edf3fa,#f9fafc,#e7eef8); border:1px solid #e1e8f1; border-radius:16px; margin:16px 0; padding:20px 0; }
+    .dw-reel::before,.dw-reel::after { content:""; position:absolute; z-index:1; left:50%; transform:translateX(-50%); border:10px solid transparent; border-top:15px solid var(--primary); top:0; }
+    .dw-reel::after { top:auto; bottom:0; transform:translateX(-50%) rotate(180deg); }
+    .dw-track { display:flex; position:relative; left:50%; width:max-content; }
+    .dw-card[data-rarity=common] { --tone:#637d9a; --edge:#b1c3d6; --wash:#e7eef7; }
+    .dw-card[data-rarity=rare] { --tone:#7542bc; --edge:#b790f6; --wash:#ece3ff; }
+    .dw-card[data-rarity=legendary] { --tone:#965400; --edge:#edb337; --wash:#ffefbf; }
+    #deerWardrobe .dw-card { display:flex; flex-direction:column; align-items:center; justify-content:flex-start; min-width:0; gap:4px; border:2px solid var(--edge); border-radius:13px; padding:6px 4px 9px; background:linear-gradient(180deg,var(--wash),white 78%); box-shadow:0 3px 6px #2440680a; box-sizing:border-box; }
+    .dw-card b { font-size:12px; line-height:1.2; margin:auto 0; text-align:center; overflow-wrap:anywhere; }
+    .dw-track .dw-card { width:calc(var(--step) - 10px); margin:0 5px; min-height:117px; }
+    .dw-sprite { display:grid; place-items:center; width:100%; }
+    .dw-sprite .winter-art { width:min(100%,108px); height:68px; filter:drop-shadow(0 2px 2px #25415e30); }
+    .dw-sprite * { animation:none !important; }
+    .dw-sprite .skin-shine { display:none; }
+    #deerWardrobe .dw-winner { outline:2px solid var(--tone); outline-offset:2px; }
+    #deerWardrobe .dw-winner[data-rarity=legendary] { box-shadow:0 0 18px 6px #ffbf2cbd,inset 0 0 20px #ffe292; animation:dw-gold .6s ease-in-out 4 alternate; }
+    @keyframes dw-gold { to { box-shadow:0 0 26px 10px #ffc531,inset 0 0 24px #ffdb69; transform:scale(1.05); } }
+    .dw-controls { display:grid; grid-template-columns:1fr 1fr; gap:12px; text-align:center; }
+    #deerWardrobe .dw-controls button { width:100%; min-height:44px; padding:10px; background:#263a59; color:#fff; font-size:14px; }
+    #deerWardrobe .dw-controls [data-action=boosted] { background:var(--primary); }
+    .dw-controls small:not(:empty) { display:block; margin-top:6px; }
+    .dw-result:not(:empty) { margin-top:12px; text-align:center; padding:10px; background:#ecf9f4; border-radius:12px; color:#0b634c; }
+    #deerWardrobe .dw-result button { color:white; background:#08795b; padding:8px 12px; margin:3px 6px; }
+    .dw-collection { margin-top:20px; padding-top:18px; border-top:1px solid #e4e9f0; scroll-margin-top:86px; }
+    .dw-collection h3 { margin:0; font-size:17px; }
+    .dw-filters { display:flex; flex-wrap:wrap; margin:12px 0 15px; gap:6px; }
+    #deerWardrobe .dw-filters button { padding:8px 13px; background:#f1f4f8; color:#516179; }
+    #deerWardrobe .dw-filters [aria-pressed=true] { background:#253954; color:white; }
+    .dw-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(135px,1fr)); gap:11px; }
+    .dw-grid .dw-card { position:relative; min-height:152px; transition:transform .15s; }
+    .dw-grid .dw-card:hover { transform:translateY(-2px); }
+    .dw-locked .dw-sprite { opacity:.64; filter:saturate(.65); }
+    .dw-locked::before { content:"🔒"; position:absolute; top:5px; right:6px; font-size:11px; }
+    .dw-tag { background:var(--wash); color:var(--tone); border-radius:8px; padding:5px 8px; font-size:12px; }
+    .dw-chosen .dw-tag { background:#08795b; color:white; }
+    .dw-toast { position:sticky; bottom:12px; background:#18283e; color:white; padding:12px 18px; margin:0 auto; border-radius:12px; width:fit-content; max-width:90%; box-shadow:0 4px 16px #13213b40; }
+    @media(max-width:750px) {
+      #deerWardrobe { --step:116px; --pad:13px; }
+      .dw-head { padding-block:12px; }
+      .dw-head h2 { font-size:18px; }
+      .dw-stats { grid-template-columns:1fr 1.6fr; gap:8px; }
+      .dw-stats>div { padding:10px; }
+      .dw-stats .dw-target { gap:6px; }
+      .dw-target .dw-sprite { width:52px; }
+      .dw-pity { grid-column:1/-1; }
+      .dw-grid { grid-template-columns:repeat(auto-fill,minmax(118px,1fr)); gap:8px; }
+      .dw-controls { gap:8px; }
+      #deerWardrobe .dw-controls button { min-height:64px; height:auto; font-size:13px; padding:7px; }
+      #deerWardrobe .dw-filters button { padding:7px 9px; font-size:12px; }
+      .dw-reel { margin:12px 0; }
+    }
+    @media(prefers-reduced-motion:reduce) {
+      #deerWardrobe .dw-winner[data-rarity=legendary] { animation:none; }
+      .dw-grid .dw-card { transition:none; }
+    }
       .winter-card { min-width:0; overflow:hidden; padding:0; }
       .winter-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px 20px; flex-wrap:wrap; }
       .winter-heading h3 { margin:0; font-size:16px; }
@@ -1694,6 +1779,50 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       .winter-actor:focus-visible { outline:2px solid #ffe19c; }
       .winter-art { display:block; width:min(108px, 100%); height:72px; margin:0 auto; overflow:visible; transform:scaleX(-1); }
       .winter-label { display:inline-flex; flex-direction:column; gap:2px; align-items:center; padding:3px 4px; max-width:calc(100% - 4px); box-sizing:border-box; background:#142b43ee; border:1px solid #7892a5; border-radius:9px; line-height:1.18; font-size:12px; overflow-wrap:anywhere; }
+      .winter-actor[data-skin]:not([data-skin=""]) .winter-art { clip-path:inset(-18px -5px 0); }
+      .winter-skin { pointer-events:none; stroke-linejoin:round; stroke-linecap:round; }
+      .skin-fur :is(.winter-leg,.winter-tail,.winter-ear) { fill:var(--fur); }
+      .skin-fur .winter-brakes path:not(:last-child) { stroke:var(--fur); }
+      .skin-accent .winter-bib { fill:var(--accent); }
+      .skin-accent .winter-antlers { stroke:var(--accent); }
+      .skin-hat .winter-antlers { display:none; }
+      .skin-legend .winter-coat { stroke:var(--accent); stroke-width:1.5; }
+      .skin-legend .winter-antlers { stroke-width:3.6; }
+      .skin-legend .winter-bib { opacity:.45; }
+      [data-skin="coat-night"] .winter-spirit { filter:drop-shadow(0 0 1.3px #cedcff); }
+      [data-skin="coat-lilac"] .winter-antlers { stroke:#c5d5ec; }
+      [data-skin="coat-peach"] .winter-antlers { stroke:#f2a060; }
+      [data-skin="cyber"] .winter-leg { stroke:#86dbff; stroke-width:.9; }
+      [data-skin="cape"] .winter-coat,[data-skin="jetpack"] .winter-coat { stroke:#a6cbff; stroke-width:1.2; }
+      [data-skin="fire"] .winter-coat { fill-opacity:.82; }
+      [data-skin="ghost"] .winter-spirit { opacity:.78; filter:drop-shadow(0 0 3px #36ffd9); animation:skin-hover 2.4s ease-in-out infinite alternate; }
+      .skin-mist { opacity:.6; filter:blur(2px); animation:skin-drift 2s ease-in-out infinite alternate; }
+      .skin-neon,.skin-nose { filter:drop-shadow(0 0 3px #24faff); }
+      .skin-nose { filter:drop-shadow(0 0 4px #ff123a); transform-origin:14px 29px; animation:skin-pulse .65s ease-in-out infinite alternate; }
+      .skin-pulse,.skin-neon { animation:skin-twinkle .85s ease-in-out infinite alternate; }
+      .skin-flame { transform-origin:32px 25px; animation:skin-burn .27s ease-in-out infinite alternate; }
+      .skin-rise { animation:skin-rise 1.45s ease-out infinite; }
+      .skin-fall { animation:skin-fall 2.3s ease-in-out infinite; }
+      .skin-shine { animation:skin-shine 2.6s ease-in-out infinite; }
+      .skin-thrust { transform-origin:80px 32px; animation:skin-burn .14s ease-in-out infinite alternate; }
+      .skin-lights { animation:skin-lights 2.8s linear infinite; }
+      .skin-wave,.skin-wing { transform-origin:40px 35px; animation:skin-wave .8s ease-in-out infinite alternate; }
+      .skin-wing { transform-origin:53px 42px; animation-duration:1.15s; }
+      .winter-skin * { animation-delay:var(--delay,0s); }
+      @keyframes skin-twinkle { from { opacity:.35; } to { opacity:1; } }
+      @keyframes skin-pulse { to { transform:scale(1.2); } }
+      @keyframes skin-burn { to { transform:scale(.94,.79); } }
+      @keyframes skin-rise { from { transform:translate(-4px,9px); } to { transform:translate(6px,-10px); opacity:0; } }
+      @keyframes skin-fall { from { transform:translate(-3px,-5px); opacity:.15; } 55% { opacity:1; } to { transform:translate(4px,16px); opacity:0; } }
+      @keyframes skin-shine { 0%,20% { transform:translateX(-25px); } 78%,100% { transform:translateX(93px); } }
+      @keyframes skin-lights { to { filter:hue-rotate(360deg) brightness(1.2); } }
+      @keyframes skin-wave { from { transform:rotate(-6deg); } to { transform:rotate(8deg); } }
+      @keyframes skin-hover { to { transform:translateY(-4px); } }
+      @keyframes skin-drift { to { transform:translate(5px,-4px); opacity:.3; } }
+      @media(prefers-reduced-motion:reduce) {
+        .winter-skin *,[data-skin="ghost"] .winter-spirit { animation:none; }
+        .skin-shine { display:none; }
+      }
       .winter-label b { font-size:13px; color:#ceeff2; }
       .winter-actor[data-gait="lead"] .winter-label b { color:#ffe19a; }
       .winter-actor[data-gait="drag"] .winter-label b { color:#ffc6b5; }
@@ -4027,6 +4156,55 @@ firebase/app/dist/esm/index.esm.js:
       }
     }
 
+    function gameUrl(month, name) {
+      const url = cloudMetadataUrl('reports/' + month + '/deer');
+      url.searchParams.delete('mask.fieldPaths');
+      if (name) url.pathname += '/' + encodeURIComponent(name);
+      return url;
+    }
+
+    async function readDeerOutfits(month) {
+      const url = gameUrl(month);
+      url.searchParams.append('mask.fieldPaths', 'equippedSkin');
+      const outfits = new Map();
+      let token;
+      do {
+        if (token) url.searchParams.set('pageToken', token);
+        const page = await fetchCloudMetadata(url);
+        for (const doc of page?.documents || []) {
+          outfits.set(doc.name.split('/').pop(), doc.fields?.equippedSkin?.stringValue || null);
+        }
+        token = page?.nextPageToken;
+      } while (token);
+      return outfits;
+    }
+
+    async function readDeerProfile(month, name) {
+      const doc = await fetchCloudMetadata(gameUrl(month, name));
+      if (!doc) return { data: {}, version: null };
+      const data = JSON.parse(doc.fields.progress.stringValue);
+      return { data: { ...data, equippedSkin: doc.fields.equippedSkin?.stringValue }, version: doc.updateTime };
+    }
+
+    async function writeDeerProfile(month, name, version, data) {
+      if (STATE.data?.activeYM !== month || STATE.staffEmployees?.get(month)?.name !== name ||
+          STATE.staffDashboard?.profile?.name !== name) throw new Error('Нет доступа к профилю');
+      const url = gameUrl(month, name);
+      if (version) url.searchParams.set('currentDocument.updateTime', version);
+      else url.searchParams.set('currentDocument.exists', 'false');
+      const { equippedSkin, ...progress } = data;
+      const fields = {
+        equippedSkin: { stringValue: equippedSkin || '' },
+        progress: { stringValue: JSON.stringify(progress) }
+      };
+      const response = await fetch(url, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fields }), signal: AbortSignal.timeout(15000)
+      });
+      if (!response.ok) throw new Error('Не удалось сохранить профиль. Обновите отчёт. HTTP ' + response.status);
+      return (await response.json()).updateTime;
+    }
+
     async function saveCloudReport(report) {
       const json = JSON.stringify(report);
       const jsonSize = cloudTextEncoder.encode(json).byteLength;
@@ -4097,6 +4275,402 @@ firebase/app/dist/esm/index.esm.js:
       }
       return { ...report, fileName: saved.fileName, savedAt: saved.savedAt.toDate() };
     }
+
+    const deerSkins = (() => {
+      const items = [];
+      const path = (d, fill, stroke = 'none', width = 1) =>
+        `<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${width}"/>`;
+      const line = (d, color, width = 2) => path(d, 'none', color, width);
+      const dot = (cx, cy, r, fill, stroke = 'none', width = 1) =>
+        `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${width}"/>`;
+      const fx = (name, art) => `<g class="skin-${name}">${art}</g>`;
+      const ink = '#18233c', white = '#fffaf0', gold = '#ffcf43', red = '#ed2845', cyan = '#66ffff';
+      const star = (x, y, color) => path(`M${x} ${y}l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z`, color);
+      const glint = (x,y) => fx('pulse', star(x,y,white));
+      const crown = path('M17 22 13 9 23 15 29 4 35 14 45 8 40 23Z', gold, '#9d4b16', 1.5)
+        + line('M19 20H39', '#fff5a1', 3) + dot(29,15,3,red);
+      function add(id, name, description, art, options = {}) {
+        const { rarity = 'common', ...config } = options;
+        const visualConfig = Object.freeze({ art, ...config });
+        items.push(Object.freeze({ id, name, rarity, description, visualConfig }));
+      }
+      function legend(id, name, description, colors, accent, art) {
+        add(id, name, description, art, { rarity:'legendary', colors:Object.freeze(colors), accent, coat:colors[1] });
+      }
+      legend('cyber','Кибер-олень','Титановая броня, неоновые полосы и светящийся визор',
+        ['#a3c4dd','#405e82','#14223f','#7b9ec1'], cyan,
+        path('M46 37 61 40 70 36 83 38 88 46 80 54 65 52 54 46Z','#223453',cyan,1.6)
+        + line('M51 40 60 46H70L76 39M70 46 76 51H82M36 25 44 33','#4efbff',2.4)
+        + dot(66,46,3,white) + path('M17 24 36 21 33 31 21 32Z',ink,cyan,1.5)
+        + fx('neon',line('M21 28 32 26',cyan,3.5)));
+      legend('fire','Огненный дух','Языки пламени на рогах и шлейф раскалённых искр',
+        ['#ffe66b','#ff7714','#eb2416','#ffaf21'],'#ff9227',
+        fx('flame',path('M32 25Q8 18 12 1L22 12 24 0 31 15 42 2Q44 20 32 25M61 40Q68 24 80 22L75 31 100 18 92 33 105 32Q91 48 61 40','#ff4820')
+          + path('M31 23 19 11 28 16 30 8 34 18 39 13 35 23M70 40 81 31 79 37 94 30 87 40','#ffdf43'))
+        + fx('rise',dot(53,25,2.2,gold)+dot(94,19,2,white)+dot(82,13,1.6,gold))
+        + line('M49 43Q60 53 77 46L72 51 85 47','#ffe576',2.5));
+      const flake = (x,y) => line(`M${x} ${y}v12m-5-9 10 6m0-6-10 6`, '#e5ffff',2);
+      legend('ice','Ледяной голем','Грани ледника и падающие снежинки',
+        ['#f1ffff','#75eaff','#388de7','#c3ffff'],'#baffff',
+        path('M48 39 56 26 63 36 74 15 80 34 90 26 85 42 73 55 58 51Z','#54beef','#dcffff',1.6)
+        + path('M49 39 56 26 59 42 74 15 71 39 85 42 73 55 69 43 58 51Z','#e3ffff')
+        + path('M59 42 71 39 63 49 73 55 58 51Z','#398ad0')
+        + fx('fall',flake(48,5)+flake(97,21)+flake(84,3))+glint(72,24));
+      legend('gold','Золотой эталон','Полированное золото с бегущим бликом и золотой пылью',
+        ['#8b4104','#ffb509','#fff8aa','#e68904','#ffdb42'],'#ffdc54',
+        crown + fx('rise',star(56,17,gold)+star(95,22,gold)+dot(76,12,2,gold)+dot(103,37,2,white))
+        + glint(82,35)+line('M47 42Q57 50 67 47L82 43','#fff6a4',2));
+      legend('ghost','Призрачный патруль','Парящий изумрудный силуэт в бирюзовой дымке',
+        ['#b2ffef','#19e6bc','#078678','#61ffed'],'#87ffeb',
+        fx('mist',path('M47 43Q64 16 85 29T111 24Q102 42 82 38T47 43M57 52Q92 40 108 53Q89 48 84 59Z','#74ffe0'))
+        + line('M49 41Q67 53 84 42T107 37M19 28 29 26','#c2fff4',2.4)+dot(27,27,3,white));
+      function rare(id,name,description,art,coat,hideAntlers=false) {
+        add(id,name,description,art,{rarity:'rare',coat,hideAntlers});
+      }
+      rare('rudolph','Рудольф','Пульсирующий алый нос',fx('nose',dot(14,29,7,'#ff173a','#ff9198',1.5)+dot(12,27,2.3,white)),'#ad573b');
+      rare('jetpack','Реактивный ранец','Двойная турбина с огненным выхлопом',
+        fx('thrust',path('M80 25 109 27 98 31 113 36 81 38Z','#ff5826')+path('M82 28 103 32 82 35Z',gold))
+        +path('M48 37 55 24 72 22 85 25 85 39 65 43Z','#9cb5cb',ink,2)
+        +path('M49 36 55 26 65 25 61 39Z',red)+line('M67 29H83M66 35H83',ink,3)+line('M73 26V38',cyan,2),'#547198');
+      rare('lights','Рога-гирлянда','Разноцветные лампочки между ветвями рогов',
+        line('M9 6Q20 28 41 7',ink,2)+fx('lights',[ [10,7,red],[16,14,gold],[24,17,cyan],[33,14,'#fc5eff'],[40,7,'#93ff53'] ]
+          .map(([x,y,c])=>dot(x,y,3.6,c,white)).join('')),'#965538');
+      rare('cape','Супергеройский плащ','Алый плащ развевается за спиной',
+        fx('wave',path('M39 34Q59 12 79 22T107 18L99 33 108 39Q86 45 71 36T39 38Z','#e7193c','#ff8471',1.5)
+        +path('M43 34Q59 23 78 30T100 30Q92 40 72 34T43 34','#9d0e32'))+dot(42,35,4,gold),'#3854c3');
+      rare('pegasus','Крылья Пегаса','Белые маховые перья с голубой каймой',
+        fx('wing',path('M51 43Q48 23 66 20 82 18 94 6 94 17 84 22L98 18Q95 28 82 32L92 31Q82 43 63 45Z',white,'#82d5ff',1.8)
+        +line('M59 37Q64 26 84 22M62 41Q74 32 84 31','#a0d6f8',2.5)),'#e5c69e');
+      rare('unicorn','Единорог','Радужный рог и розовая грива',
+        path('M33 22Q47 12 51 28L65 35 47 37Z','#ee56aa')+path('M18 24 10 -3 31 22Z',gold,white,1.5)
+        +line('M16 11 20 9','#f35d66',4)+line('M17 16 24 13','#55ffac',4)+line('M19 21 27 17','#6588ff',4)+glint(11,-7),'#ffcaec',true);
+      rare('pirate','Пиратский капитан','Треуголка, повязка и золотая серьга',
+        path('M13 23 6 11 17 13Q28 -4 39 13L51 9 42 23Z',ink,gold,2)+dot(28,14,5,white)
+        +dot(26,14,1.4,ink)+dot(30,14,1.4,ink)+line('M17 23 37 30',ink,2.5)+dot(27,27,5,ink)
+        +fx('pulse',dot(40,26,3,'none',gold,2)),'#905037',true);
+      rare('viking','Олень-викинг','Рогатый шлем и круглый дубовый щит',
+        path('M21 18Q5 20 5 2L25 15M37 18Q52 20 52 2L32 15',white,'#cc9752',1.6)
+        +path('M15 23Q28 -5 43 23Z','#91a7bd',ink,2)+line('M15 22H43M29 11V25',gold,4)
+        +dot(62,42,14,'#a44629',gold,3)+line('M62 30V54M50 42H74','#633322',3)+dot(62,42,6,'#acc3d7',ink,1.5)+glint(67,26),'#81482f',true);
+      rare('space','Космонавт','Круглый гермошлем и серебристый скафандр',
+        dot(28,24,21,'#388bca55',white,3.5)+line('M13 20Q15 10 27 8',white,3)+dot(47,26,6,'#6585a8',white,2)
+        +path('M52 39V25H75V40L69 51H54Z',white,'#697f99',2)+line('M57 31H70',ink,4)+fx('pulse',dot(61,41,4,red)),'#d8e6ff',true);
+      rare('disco','Диско-олень','Зеркальная мозаика с бегущими бликами',
+        dot(68,32,17,'#b3a6ff',white,2)+fx('lights',path('M53 25H83V33H53ZM61 17H69V47H61Z','#73fffd')
+        +path('M61 25H69V33H61ZM69 33H77V41H69ZM53 33H61V41H53Z','#ff52c1'))
+        +line('M53 25H83M51 33H85M54 41H82M61 17V47M69 16V48M77 19V45','#4a457b',1.2)+glint(80,9)+glint(52,30),'#953cbd');
+      function hat(key,name,art) {
+        add('hat-'+key,name,'Головной убор «'+name+'»',art,{hideAntlers:true});
+      }
+      hat('ruby','Шапка Санты',path('M15 22Q22 -5 44 6L51 17 37 12 41 22Z',red,'#a61b32',1.4)
+        +line('M15 22H41',white,7)+dot(50,16,5,white));
+      hat('mint','Ушанка',path('M13 22V14Q21 2 42 11L46 30 37 31 34 20Z','#196766','#98ffe2',2)
+        +path('M12 13H36V23H12Z','#c1f6ea')+star(24,11,red));
+      hat('sky','Корона',crown+dot(20,17,1.8,cyan)+dot(37,17,1.8,cyan));
+      hat('lemon','Цилиндр',path('M19 21 15 2H41L37 21Z',ink,'#b3bad3',1.6)+line('M19 16H38',gold,5)+line('M10 22H47',ink,5));
+      hat('lilac','Ковбойская шляпа',path('M14 19 19 5 28 9 36 5 42 19Z','#c77939','#602e1c',2)
+        +line('M17 16H40','#70332a',4)+path('M5 13Q22 23 51 13L43 23H14Z','#f9b862','#813c1f',1.5));
+      hat('pine','Кепка с пропеллером',path('M14 22Q27 0 43 22Z','#34d399')+path('M26 11Q36 10 43 22H28Z',gold)
+        +line('M7 23H30',red,4)+line('M28 12V5',ink)+path('M28 6Q5 -2 18 8L28 6Q51 -1 38 8Z',red)+dot(28,6,2.5,white));
+      hat('peach','Нимб','<ellipse cx="28" cy="9" rx="17" ry="5" fill="none" stroke="#ffdd51" stroke-width="4"/>'+star(42,0,white));
+      hat('snow','Чёртовы рожки',path('M18 23Q6 17 12 2L26 22M34 22 46 2Q51 20 39 23Z',red,'#ff8b65',1.7));
+      hat('night','Ночной колпак',path('M14 22 25 0Q42 0 49 12L35 9 40 22Z','#6042b3','#afa0ff',1.6)
+        +line('M14 22H40','#b998ff',4)+star(27,5,gold)+dot(49,12,4,gold));
+      function face(key,name,art) {
+        add('glasses-'+key,name,'Аксессуар для мордочки «'+name+'»',art);
+      }
+      face('ruby','Очки-сердечки',path('M25 35Q8 23 19 20L25 23Q32 16 35 23Q36 28 25 35Z','#ff235e','#ffc4cc',1.5)
+        +line('M35 24 42 22',red,3)+dot(20,24,1.6,white));
+      face('mint','Монокль с усами',dot(27,26,7,'#97ffff66',gold,2)+line('M33 30Q43 39 35 43',gold,1.5)
+        +path('M20 33Q26 29 32 35L36 32Q33 42 20 36 6 42 5 32L9 35Q13 29 20 33',ink));
+      face('sky','Лыжная маска',path('M14 23 40 21 37 31 19 33Z','#13bbee',white,2)+line('M23 25 20 30M30 24 27 30','#adffff',2.6));
+      face('lemon','Очки-звёзды',line('M14 26H42',gold,3)+path('M26 16 29 23 37 24 31 29 33 37 26 33 19 37 21 29 15 24 23 23Z',gold,'#eb7425',1.5)+dot(26,27,3,ink));
+      face('lilac','Маска Зорро',path('M13 24 39 20 50 14 46 23 53 28 39 26 32 33 19 31Z',ink)
+        +path('M21 26 31 24Q27 32 21 26',white)+dot(26,27,1.5,ink));
+      face('pine','Борода волшебника',path('M13 32Q25 35 36 29L35 43 31 40 25 54 19 43 15 46Z',white,'#bddbe5',1.4)
+        +line('M19 37 24 42 30 36','#c1d5dd',2));
+      face('peach','Круглые очки',line('M11 27H42','#fa955d',2.5)+dot(15,27,5,'#602042','#ffbc87',2)
+        +dot(28,27,7,'#602042','#ffbc87',2)+line('M24 27 27 24',white));
+      face('night','Солнцезащитные очки',path('M11 24 40 22 39 26 35 26Q31 39 22 29L20 27Q13 36 11 24Z',ink,'#667085',1)
+        +line('M26 29 30 25',white,1.6));
+      function wear(key,name,art) {
+        add('scarf-'+key,name,'Праздничный наряд «'+name+'»',art);
+      }
+      wear('ruby','Полосатый шарф',path('M32 37 43 29Q60 22 78 31L75 38Q59 30 47 37L38 44Z',red)
+        +line('M36 35 41 41M52 28 54 34M65 28 64 34',white,3));
+      wear('mint','Бабочка',path('M39 38 24 31 23 46 39 40 53 46 53 31Z','#25e3ab','#045452',1.6)+dot(39,38,4,gold));
+      wear('sky','Галстук',path('M33 35 44 31 42 40 49 54 43 60 37 55 38 40Z','#2384ef',white,1.6)+line('M40 47 44 44M41 54 46 51',white));
+      wear('lemon','Золотая цепь',line('M32 35Q38 54 52 38','#9c5f14',5)+line('M32 35Q38 54 52 38',gold,3)
+        +dot(41,49,6,gold,'#bb7015',1.5)+dot(40,48,2,white));
+      wear('lilac','Свитер со снежинкой',path('M34 37 45 29 53 37 79 36 80 58 57 55 46 54Z','#873cba','#e1b4ff',2)
+        +flake(63,40)+line('M49 36 53 52M74 39V56','#ffade8',3));
+      wear('pine','Колокольчик',line('M33 39 45 30','#118550',6)+dot(37,52,3,'#cc7223')
+        +path('M26 50 30 46Q29 34 38 36 46 36 45 46L49 50Z',gold,'#995316',1.6)+line('M34 40 33 45',white,2.5));
+      wear('peach','Пончо',path('M35 36 46 29 75 44 57 59Z','#fa8754','#ffe2a9',2)+line('M44 37 57 50 66 43','#a62c4b',4));
+      wear('snow','Меховой воротник',[ [35,40],[40,38],[44,34],[48,31] ].map(([x,y])=>dot(x,y,6,white)).join('')+dot(38,39,3,'#1486ae'));
+      wear('night','Смокинг',path('M33 37 44 29 56 38 78 38 77 58 54 54Z',ink)+path('M36 37 46 32 54 51Z',white)
+        +path('M36 34 47 38 45 30 38 39Z',red)+dot(59,45,2,white)+dot(62,51,2,white));
+      function fur(key,name,coat,accent,art) {
+        add('coat-'+key,name,'Окрас шерсти «'+name+'»',art,{coat,accent});
+      }
+      fur('ruby','Пряничный','#bd632c','#ffe4bd',line('M46 40 52 47 59 42 66 50 73 43 82 49',white,3)
+        +dot(55,51,2.5,red)+dot(74,53,2.5,'#4ce4a5')+dot(15,29,3,red));
+      fur('mint','Пятнистый','#ad6234','#f6d1a3',dot(53,44,5,white)+dot(68,48,6,white)+dot(80,43,4,white)+dot(76,54,3,white));
+      fur('sky','Северное сияние','#327dbf','#65f6ec',path('M44 41 56 46 62 39 68 49 82 39 76 54 62 48 56 52Z','#6bffda')+star(78,38,white));
+      fur('lemon','Леопард','#ffa72b','#ffdfa6',[[48,42],[57,49],[64,43],[71,51],[80,44],[81,53],[37,30]]
+        .map(([x,y])=>dot(x,y,3,'#c67325','#432a23',2)).join(''));
+      fur('lilac','Зебра','#fffaf3','#34334a',path('M41 34 46 47 47 37ZM51 39 54 53 58 40ZM62 40 61 54 68 39ZM73 38 69 56 79 38ZM83 40 78 58 87 47Z',ink));
+      fur('pine','Лесной','#347762','#acd98c',path('M45 49 54 37 62 50 70 39 82 54 64 51 56 53Z','#b6ed85')+dot(78,44,3,gold));
+      fur('peach','Лисий','#f47724','#622f23',path('M34 32Q54 48 85 50L76 57 57 52 48 52Z',white)+path('M86 37Q98 23 94 36L89 40Z',white));
+      fur('snow','Альбинос','#fffefd','#ffd1df',dot(27,27,2.6,'#be3466')+dot(15,29,3.2,'#f492a8')+dot(32,31,2,'#ffc5d5'));
+      fur('night','Чёрный бархат','#191b2c','#7585a4',line('M46 38Q56 43 75 38L83 40','#8689af',2)
+        +dot(27,27,2.5,gold)+dot(15,29,3,'#aea6be'));
+      return Object.freeze(items);
+    })();
+
+    let deerPaintSequence = 0;
+    function paintDeer(el, id) {
+      const skin = deerSkins.find(item => item.id === id);
+      if ((el.dataset.skin || '') === (skin?.id || '')) return;
+      el.dataset.skin = skin?.id || '';
+      const { art, coat, accent, colors, hideAntlers } = skin?.visualConfig || {};
+      const body = el.querySelector('.winter-coat');
+      const layer = el.querySelector('.winter-skin');
+      const pose = el.querySelector('.winter-pose');
+      pose.style.setProperty('--fur', coat || '');
+      pose.style.setProperty('--accent', accent || '');
+      pose.classList.toggle('skin-fur', !!coat);
+      pose.classList.toggle('skin-accent', !!accent);
+      pose.classList.toggle('skin-hat', !!hideAntlers);
+      pose.classList.toggle('skin-legend', !!colors);
+      let defs = '';
+      let fill = coat || '';
+      if (colors) {
+        const key = 'deer-metal-' + ++deerPaintSequence;
+        const stops = colors.map((c,i) => `<stop offset="${i/(colors.length-1)}" stop-color="${c}"/>`).join('');
+        defs = `<defs><linearGradient id="${key}" x2="30%" y2="100%">${stops}</linearGradient></defs>`;
+        fill = 'url(#' + key + ')';
+        if (id === 'gold') {
+          defs += `<defs><clipPath id="${key}-clip"><path d="${body.getAttribute('d')}"/></clipPath></defs>
+            <g clip-path="url(#${key}-clip)"><path class="skin-shine" fill="#fffde1" d="M0 18H9L29 62H20Z"/></g>`;
+        }
+      }
+      body.style.fill = fill;
+      layer.innerHTML = defs + (art || '');
+    }
+
+    const deerRoulette = (() => {
+      const modes = Object.freeze({
+        normal: Object.freeze({ cost: 3, common: 0.82, legendaryStart: 0.97 }),
+        boosted: Object.freeze({ cost: 5, common: 0.65, legendaryStart: 0.93 })
+      });
+      const refunds = { common: 1, rare: 2, legendary: 5 };
+      const pools = Object.fromEntries(Object.keys(refunds).map(rarity =>
+        [rarity, deerSkins.filter(skin => skin.rarity === rarity)]));
+      const byId = new Map(deerSkins.map(skin => [skin.id, skin]));
+
+      function baseRarity(mode, roll) {
+        if (roll < mode.common) return 'common';
+        return roll < mode.legendaryStart ? 'rare' : 'legendary';
+      }
+
+      function guarantee(profile) {
+        if (profile.pityLegendaryCounter >= 29) return 'legendary';
+        if (profile.pityRareCounter >= 9) return 'rare';
+        return null;
+      }
+
+      function pick(rarity, wish, random) {
+        let pool = pools[rarity];
+        if (wish?.rarity === rarity) {
+          if (random() < 0.5) return wish;
+          pool = pool.filter(item => item !== wish);
+        }
+        return pool[Math.floor(random() * pool.length)];
+      }
+
+      function draw(profile, type, balance, random = Math.random) {
+        if (!Object.hasOwn(modes, type)) throw new Error('Неизвестный режим крутки');
+        const mode = modes[type];
+        if (!Number.isSafeInteger(balance) || balance < mode.cost) throw new Error('Недостаточно согласий');
+        const base = baseRarity(mode, random());
+        return resolveDrop(profile, type, base, random);
+      }
+
+      function resolveDrop(profile, type, base, random) {
+        const mode = modes[type];
+        const pity = guarantee(profile);
+        const rarity = base === 'legendary' ? base : pity || base;
+        const wish = type === 'boosted' ? byId.get(profile.wishlistSkinId) : null;
+        const droppedSkin = pick(rarity, wish, random);
+        const isDuplicate = profile.unlockedSkins.includes(droppedSkin.id);
+        const refundedAgreements = isDuplicate ? refunds[rarity] : 0;
+        const updatedUserState = {
+          ...profile,
+          spentAgreements: profile.spentAgreements + mode.cost,
+          bonusSpins: profile.bonusSpins + refundedAgreements,
+          wishlistSkinId: profile.wishlistSkinId === droppedSkin.id ? null : profile.wishlistSkinId,
+          unlockedSkins: isDuplicate ? profile.unlockedSkins : [...profile.unlockedSkins, droppedSkin.id],
+          pityRareCounter: rarity === 'common' ? profile.pityRareCounter + 1 : 0,
+          pityLegendaryCounter: rarity === 'legendary' ? 0 : profile.pityLegendaryCounter + 1
+        };
+        return { droppedSkin, isDuplicate, refundedAgreements, updatedUserState };
+      }
+
+      function simulate(type, n, wishlistSkinId) {
+        const base = { common: 0, rare: 0, legendary: 0 };
+        const actual = { ...base };
+        const guarantees = { rare: 0, legendary: 0 };
+        let profile = { spentAgreements: 0, bonusSpins: 0, unlockedSkins: [],
+          pityRareCounter: 0, pityLegendaryCounter: 0, wishlistSkinId, equippedSkin: null };
+        let matches = 0, hits = 0, duplicates = 0;
+        for (let i = 0; i < n; i++) {
+          const pity = guarantee(profile);
+          if (pity) guarantees[pity]++;
+          const rolled = baseRarity(modes[type], Math.random());
+          base[rolled]++;
+          const result = resolveDrop(profile, type, rolled, Math.random);
+          profile = result.updatedUserState;
+          // Симуляция измеряет вероятность при одной и той же цели на каждой крутке.
+          profile.wishlistSkinId = wishlistSkinId;
+          const skin = result.droppedSkin;
+          actual[skin.rarity]++;
+          if (result.isDuplicate) duplicates++;
+          if (skin.rarity === byId.get(wishlistSkinId).rarity) matches++;
+          if (skin.id === wishlistSkinId) hits++;
+        }
+        return { type, n, base, actual, guarantees, wishlistSkinId, matches, hits, duplicates,
+          refundedAgreements: profile.bonusSpins };
+      }
+
+      window.testRoulette = (n = 1000, wishlistSkinId = 'rudolph') => {
+        if (!Number.isInteger(n) || n < 1 || n > 1000000) throw new RangeError('Укажите от 1 до 1 000 000 круток');
+        if (!byId.has(wishlistSkinId)) throw new Error('Неизвестный скин');
+        const results = Object.keys(modes).map(type => simulate(type, n, wishlistSkinId));
+        const percent = (value, total) => total ? (100 * value / total).toFixed(2) + '%' : '—';
+        console.table(results.flatMap(r => ['base', 'actual'].map(key => ({
+          Режим: r.type, Расчёт: key === 'base' ? 'Базовый' : 'С гарантами',
+          Common: percent(r[key].common, n), Rare: percent(r[key].rare, n), Legendary: percent(r[key].legendary, n)
+        }))));
+        console.table(results.map(r => ({
+          Режим: r.type, 'Гарант Rare+': r.guarantees.rare, 'Гарант Legendary': r.guarantees.legendary,
+          'Желаемый при совпадении редкости': percent(r.hits, r.matches),
+          Дубликаты: r.duplicates, Возврат: r.refundedAgreements
+        })));
+        return results;
+      };
+      return Object.freeze({ draw, modes });
+    })();
+
+    const deerGame = (() => {
+      const known = id => deerSkins.some(skin => skin.id === id);
+      const count = value => Number.isSafeInteger(value) && value >= 0 ? value : 0;
+      let session;
+
+      function normalize(data) {
+        const unlockedSkins = [...new Set(Array.isArray(data.unlockedSkins) ? data.unlockedSkins.filter(known) : [])];
+        return Object.freeze({
+          spentAgreements: count(data.spentAgreements),
+          bonusSpins: count(data.bonusSpins),
+          unlockedSkins: Object.freeze(unlockedSkins),
+          equippedSkin: unlockedSkins.includes(data.equippedSkin) ? data.equippedSkin : null,
+          pityRareCounter: count(data.pityRareCounter),
+          pityLegendaryCounter: count(data.pityLegendaryCounter),
+          wishlistSkinId: known(data.wishlistSkinId) ? data.wishlistSkinId : null
+        });
+      }
+
+      function owner(s) {
+        return session === s && STATE.data === s.report && s.employee &&
+          STATE.staffEmployees?.get(s.report.activeYM) === s.employee &&
+          STATE.staffDashboard?.profile?.name === s.employee.name;
+      }
+
+      function refresh(s) {
+        if (session === s) s.onChange();
+      }
+
+      async function load(report, onChange) {
+        const month = report.activeYM;
+        const employee = STATE.staffEmployees?.get(month);
+        const s = { report, employee, onChange, outfits: new Map() };
+        session = s;
+        const publicRead = readDeerOutfits(month).then(outfits => {
+          s.outfits = outfits;
+          refresh(s);
+        }).catch(error => console.warn('Не удалось загрузить скины упряжки', error));
+        if (employee) {
+          delete employee.gamification;
+          try {
+            const { data, version } = await readDeerProfile(month, employee.name);
+            if (session !== s) return;
+            s.version = version;
+            s.agreements = report.consents.filter(row => row.staff === employee.name).length;
+            s.data = employee.gamification = normalize(data);
+            refresh(s);
+          } catch (error) {
+            console.warn('Игровой профиль недоступен', error);
+            if (session === s) s.onChange(error);
+          }
+        }
+        await publicRead;
+      }
+
+      function outfit(name) {
+        if (!session || session.report !== STATE.data) return null;
+        if (session.data && session.employee.name === name) return session.data.equippedSkin;
+        return session.outfits.get(name);
+      }
+
+      function balance(s) {
+        return s.agreements - s.data.spentAgreements + s.data.bonusSpins;
+      }
+
+      async function save(s, changes) {
+        if (!owner(s) || !s.data || s.pending) throw new Error('Действие недоступно');
+        const next = normalize({ ...s.data, ...changes });
+        s.pending = true;
+        try {
+          s.version = await writeDeerProfile(s.report.activeYM, s.employee.name, s.version, next);
+          if (session === s) {
+            s.data = s.employee.gamification = next;
+            refresh(s);
+          }
+          return next;
+        } catch (error) {
+          if (session === s) await load(s.report, s.onChange);
+          throw error;
+        } finally {
+          s.pending = false;
+        }
+      }
+
+      function personal() {
+        const s = session;
+        if (!s?.data || !owner(s) || s.pending) return null;
+        return {
+          profile: s.data, balance: balance(s),
+          equip(id) {
+            if (id !== null && !s.data.unlockedSkins.includes(id)) throw new Error('Скин не открыт');
+            return save(s, { equippedSkin: id });
+          },
+          wishlist(id) {
+            if (id !== null && !known(id)) throw new Error('Неизвестный скин');
+            return save(s, { wishlistSkinId: id });
+          },
+          async spin(type = 'normal') {
+            if (!owner(s) || s.pending) throw new Error('Крутка недоступна');
+            const now = performance.now();
+            if (now < s.nextSpinAt) throw new Error('Подождите перед следующей круткой');
+            const result = deerRoulette.draw(s.data, type, balance(s));
+            s.nextSpinAt = now + 500;
+            const updatedUserState = await save(s, result.updatedUserState);
+            return { ...result, updatedUserState };
+          }
+        };
+      }
+      return Object.freeze({ load, outfit, personal });
+    })();
 
     // Хранилище ссылки на последний открытый Excel-файл (IndexedDB)
 
@@ -4332,6 +4906,10 @@ firebase/app/dist/esm/index.esm.js:
 
     function applyReportMonth(report) {
       STATE.data = report;
+      void deerGame.load(report, error => {
+        winterFlight?.refreshSkins();
+        syncDeerEntry(error);
+      });
       reportMonthSelect.value = report.activeYM;
       reportMonthNote.hidden = !report.workbookMonth;
       showReportFile(report);
@@ -10521,6 +11099,32 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
       });
     }
 
+    function deerSprite() {
+      function leg(x,y,back,opposite) {
+        return `<path class="winter-leg ${opposite ? 'winter-opposite' : ''}" transform="translate(0)"
+          d="M${x} ${y} q3 8 -3 14 l-9 5 -2 -2 7 -7 1 -11Z" fill="${back ? '#754633' : '#b87a52'}"/>`;
+      }
+      return `<svg class="winter-art" viewBox="0 0 116 80" aria-hidden="true">
+          <g class="winter-pose"><g class="winter-spirit">
+            <g class="winter-jet"><path fill="#ff7338" d="M85 40q8-3 15 1l-2 2 16 3-12 2 5 3q-14 2-22-5Z"/><path fill="#ffe98a" d="M85 42q7-2 16 2l-4 1 6 2q-11 1-18-3Z"/></g>
+            ${leg(79,48,true,true)}${leg(55,49,true,false)}
+            <path class="winter-tail" fill="#e6b88a" d="M82 40q12-13 13-7 1 6-10 13Z"/>
+            <path class="winter-coat" fill="#bd825a" d="M26 25q5-4 12 1l12 12q9 3 23 0 15-2 16 8 2 11-12 13-10 0-19-5-12 3-17-9L30 34q-8 3-15-1-4-4 1-6Z"/>
+            <path class="winter-bib" fill="#e8ba91" d="m36 30 10 10 9 3-8 2 1 5q-9-5-12-20Z"/>
+            <path class="winter-ear" fill="#a46948" d="M33 26q6-14 13-12-1 9-11 13Z"/>
+            <path class="winter-antlers" d="M30 25Q27 16 20 12L15 4m7 10-9-3-3-5m17 14 1-10-2-5m7 19q2-10-1-17m1 8 6-7" stroke="#e6bc87" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+            <ellipse class="winter-nose" cx="15" cy="29" rx="3" ry="2.4" fill="#793e39"/><circle cx="27" cy="27" r="1.6" fill="#252337"/>
+            ${leg(84,49,false,false)}${leg(51,49,false,true)}
+            <path d="m36 39 8-7" stroke="#ae3343" stroke-width="4"/><circle cx="39" cy="38" r="2" fill="#ffdc88"/>
+            <g class="winter-brakes" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m78 53-7 8-15 2m-7-12-7 8-13 1" stroke="#77482f"/>
+              <path d="m82 54-5 10-16 2m-9-14-8 10-14 2" stroke="#c58d65"/>
+              <path d="m60 66-4-2m-26 0-4-3" stroke="#493b39"/></g>
+            <g class="winter-sparks" fill="#ffe39c"><path d="m70 66 2 4 4 1-4 1-2 4-1-4-4-1 4-1Z"/><circle cx="86" cy="66" r="1.4"/><circle cx="93" cy="70" r="1"/></g>
+            <g class="winter-skin"></g>
+          </g></g></svg>`;
+    }
+
     function createWinterFlight() {
       const root = document.createElement('section');
       root.className = 'section-card winter-card';
@@ -10548,6 +11152,7 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
       const ropes = root.querySelector('.winter-ropes');
       const tip = root.querySelector('.winter-tip');
       const deer = new Map();
+      let preview = null;
       const reduce = matchMedia('(prefers-reduced-motion: reduce)');
       const sleigh = document.createElement('div');
       sleigh.className = 'winter-actor';
@@ -10617,7 +11222,6 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
         const resized = width !== layoutWidth;
         layoutWidth = width;
         const columns = Math.max(width >= 328 ? 4 : 3, Math.floor(width / 108));
-        const rowHeight = width < 440 ? 164 : 148;
         const available = columns - 1;
         const total = front.length + rear.length;
         // Reserve enough rows for any split around the sleigh at this viewport width.
@@ -10628,6 +11232,8 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
         const slot = Math.min(126, width / (rearColumns + 1 + frontColumns));
         const left = (width - slot * (rearColumns + 1 + frontColumns)) / 2;
         world.style.setProperty('--winter-slot', slot + 'px');
+        const tallest = Math.max(0, ...Array.from(deer.values(), d => d.el.offsetHeight));
+        const rowHeight = Math.max(width < 440 ? 164 : 148, tallest + 52);
         world.style.height = (48 + rows * rowHeight) + 'px';
 
         function position(item, column, row) {
@@ -10663,33 +11269,12 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
       }
       new ResizeObserver(layout).observe(stage);
 
-      function leg(x,y,back,opposite) {
-        return `<path class="winter-leg ${opposite ? 'winter-opposite' : ''}" transform="translate(0)"
-          d="M${x} ${y} q3 8 -3 14 l-9 5 -2 -2 7 -7 1 -11Z" fill="${back ? '#754633' : '#b87a52'}"/>`;
-      }
       function addDeer(index) {
         const el = document.createElement('button');
         el.type = 'button';
         el.className = 'winter-actor';
         el.style.setProperty('--delay', (-index*.17)+'s');
-        el.innerHTML = `<svg class="winter-art" viewBox="0 0 116 80" aria-hidden="true">
-          <g class="winter-pose">
-            <g class="winter-jet"><path fill="#ff7338" d="M85 40q8-3 15 1l-2 2 16 3-12 2 5 3q-14 2-22-5Z"/><path fill="#ffe98a" d="M85 42q7-2 16 2l-4 1 6 2q-11 1-18-3Z"/></g>
-            ${leg(79,48,true,true)}${leg(55,49,true,false)}
-            <path fill="#e6b88a" d="M82 40q12-13 13-7 1 6-10 13Z"/>
-            <path fill="#bd825a" d="M26 25q5-4 12 1l12 12q9 3 23 0 15-2 16 8 2 11-12 13-10 0-19-5-12 3-17-9L30 34q-8 3-15-1-4-4 1-6Z"/>
-            <path fill="#e8ba91" d="m36 30 10 10 9 3-8 2 1 5q-9-5-12-20Z"/>
-            <path fill="#a46948" d="M33 26q6-14 13-12-1 9-11 13Z"/>
-            <path d="M30 25Q27 16 20 12L15 4m7 10-9-3-3-5m17 14 1-10-2-5m7 19q2-10-1-17m1 8 6-7" stroke="#e6bc87" stroke-width="2.6" stroke-linecap="round" fill="none"/>
-            <ellipse class="winter-nose" cx="15" cy="29" rx="3" ry="2.4" fill="#793e39"/><circle cx="27" cy="27" r="1.6" fill="#252337"/>
-            ${leg(84,49,false,false)}${leg(51,49,false,true)}
-            <path d="m36 39 8-7" stroke="#ae3343" stroke-width="4"/><circle cx="39" cy="38" r="2" fill="#ffdc88"/>
-            <g class="winter-brakes" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
-              <path d="m78 53-7 8-15 2m-7-12-7 8-13 1" stroke="#77482f"/>
-              <path d="m82 54-5 10-16 2m-9-14-8 10-14 2" stroke="#c58d65"/>
-              <path d="m60 66-4-2m-26 0-4-3" stroke="#493b39"/></g>
-            <g class="winter-sparks" fill="#ffe39c"><path d="m70 66 2 4 4 1-4 1-2 4-1-4-4-1 4-1Z"/><circle cx="86" cy="66" r="1.4"/><circle cx="93" cy="70" r="1"/></g>
-          </g></svg><span class="winter-label"><span></span><b></b></span>`;
+        el.innerHTML = deerSprite() + '<span class="winter-label"><span></span><b></b></span>';
         const rope = document.createElementNS('http://www.w3.org/2000/svg','path');
         rope.setAttribute('fill','none');
         rope.setAttribute('stroke','#e9c385');
@@ -10767,6 +11352,7 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
         render(pkg, rows);
       }
       function render(pkg, rows, dateLabel='') {
+        preview = null;
         const seen=new Map(), active=new Set();
         const order=rows.map((row,index)=>{
           const identity=JSON.stringify([row.name,row.sv]);
@@ -10777,6 +11363,7 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
           const d=deer.get(key)||addDeer(index);
           deer.set(key,d);
           d.row=row;
+          paintDeer(d.el, demoStep < 0 ? deerGame.outfit(row.name) : null);
           const valid=row.plan>0 && Number.isFinite(row.forecastPct);
           d.score=valid ? row.forecastPct : -Infinity;
           d.gait=!valid?'neutral':d.score>=100?'lead':d.score>=95?'steady':'drag';
@@ -10834,7 +11421,21 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
           return {name:names[i%3]+' '+(i%3===1?surname.slice(0,-1):surname),sv:'Демо',plan:40,vis:Math.round(score*.3),forecastPct:score};
         });
       }
-      return {root,update,demo(enabled=true) { if(!root.isConnected) return; demoStep=enabled?demoStep+1:-1; update(packageRef); }};
+      function refreshSkins() {
+        if (demoStep < 0) deer.forEach(d => {
+          if (d !== preview) paintDeer(d.el, deerGame.outfit(d.row.name));
+        });
+      }
+      function previewSkin(id) {
+        const first = deer.values().next().value;
+        if (!first || !root.isConnected) throw new Error('Откройте упряжку с сотрудниками');
+        const skin = deerSkins.find(item => item.id === id);
+        if (id != null && !skin) throw new Error('Неизвестный скин. Список — previewDeerSkin.list()');
+        preview = skin ? first : null;
+        paintDeer(first.el, skin?.id ?? (demoStep < 0 ? deerGame.outfit(first.row.name) : null));
+        return { employee: first.row.name, skin: first.el.dataset.skin || null };
+      }
+      return {root,update,refreshSkins,previewSkin,demo(enabled=true) { if(!root.isConnected) return; demoStep=enabled?demoStep+1:-1; update(packageRef); }};
     }
     let winterFlight;
     function mountWinterFlight(pkg) {
@@ -10843,7 +11444,240 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
       winterFlight.update(pkg);
     }
     window.sleighDemo = (enabled=true) => winterFlight?.demo(enabled);
+    window.previewDeerSkin = (id = null) => {
+      if (!winterFlight) throw new Error('Сначала откройте «Новогоднюю упряжку»');
+      return winterFlight.previewSkin(id);
+    };
+    window.previewDeerSkin.list = () => console.table(deerSkins.map(({id,name,rarity}) => ({id,name,rarity})));
 
+
+    function syncDeerEntry(error) {
+      const entry = document.getElementById('deerEntry');
+      const api = deerGame.personal();
+      if (entry && error) {
+        entry.disabled = true;
+        entry.querySelector('span').textContent = 'Профиль недоступен';
+      }
+      if (!entry || !api) return;
+      entry.disabled = false;
+      entry.querySelector('span').textContent = api.balance + ' согл.';
+    }
+
+    function openDeerWardrobe() {
+      if (!deerGame.personal() || document.getElementById('deerWardrobe')) return;
+      const dialog = document.createElement('dialog');
+      dialog.id = 'deerWardrobe';
+      dialog.setAttribute('aria-labelledby', 'deerTitle');
+      dialog.innerHTML = `
+        <header class="dw-head">
+          <div><h2 id="deerTitle">Кастомизация оленя</h2><small></small></div>
+          <button data-action="close" aria-label="Закрыть" autofocus>×</button>
+        </header>
+        <div class="dw-body">
+          <section class="dw-stats">
+            <div class="dw-money">Доступно согласий<strong></strong></div>
+            <div class="dw-target"></div>
+            <div class="dw-pity"></div>
+          </section>
+          <div class="dw-reel" aria-hidden="true"><div class="dw-track"></div></div>
+          <div class="dw-controls">
+            <div><button data-action="normal">Обычный прокрут (3 согл.)</button><small></small></div>
+            <div><button data-action="boosted">Усиленный шанс на цель (5 согл.)</button><small></small></div>
+          </div>
+          <div class="dw-result" role="status"></div>
+          <section class="dw-collection">
+            <h3>Моя коллекция и вишлист</h3>
+            <div class="dw-filters" role="group" aria-label="Редкость"></div>
+            <div class="dw-grid"></div>
+          </section>
+        </div>
+        <div class="dw-toast" role="status" hidden></div>`;
+      document.getElementById('tabContent').append(dialog);
+      const get = selector => dialog.querySelector(selector);
+      const track = get('.dw-track');
+      const grid = get('.dw-grid');
+      const result = get('.dw-result');
+      const toast = get('.dw-toast');
+      const rarities = { all:'Все', legendary:'Легендарные', rare:'Редкие', common:'Обычные' };
+      const titles = { legendary:'Легендарный', rare:'Редкий', common:'Обычный' };
+      let filter = 'all', busy = false, timer, animation;
+      get('.dw-head small').textContent = STATE.staffDashboard.profile.name + ' · ' + formatMonthHeader(STATE.data.activeYM);
+
+      function notify(message) {
+        clearTimeout(timer);
+        toast.textContent = message;
+        toast.hidden = false;
+        timer = setTimeout(() => { toast.hidden = true; }, 3200);
+      }
+
+      function sprite(skin) {
+        const node = document.createElement('span');
+        node.className = 'dw-sprite';
+        node.innerHTML = deerSprite();
+        paintDeer(node, skin.id);
+        return node;
+      }
+
+      function card(skin, profile) {
+        const node = document.createElement(profile ? 'button' : 'div');
+        node.className = 'dw-card';
+        node.dataset.rarity = skin.rarity;
+        node.dataset.id = skin.id;
+        node.title = titles[skin.rarity] + ' · ' + skin.description;
+        const name = document.createElement('b');
+        name.textContent = skin.name;
+        node.append(sprite(skin), name);
+        if (profile) {
+          const locked = !profile.unlockedSkins.includes(skin.id);
+          const chosen = profile.wishlistSkinId === skin.id;
+          const equipped = profile.equippedSkin === skin.id;
+          node.dataset.action = locked ? 'wish' : 'equip';
+          node.classList.toggle('dw-locked', locked);
+          node.classList.toggle('dw-chosen', chosen || equipped);
+          const label = document.createElement('span');
+          label.className = 'dw-tag';
+          label.textContent = locked ? (chosen ? 'Моя цель 🎯' : 'В вишлист 🎯') : (equipped ? 'Надето' : 'Надеть');
+          node.setAttribute('aria-label', [skin.name, titles[skin.rarity], label.textContent].join(', '));
+          node.append(label);
+        }
+        return node;
+      }
+
+      function collection(profile) {
+        const filters = get('.dw-filters');
+        filters.replaceChildren();
+        for (const [key, title] of Object.entries(rarities)) {
+          const button = document.createElement('button');
+          button.dataset.action = 'filter';
+          button.dataset.filter = key;
+          button.setAttribute('aria-pressed', String(key === filter));
+          button.textContent = key === 'all' ? `Все (${profile.unlockedSkins.length}/${deerSkins.length})` : title;
+          filters.append(button);
+        }
+        grid.replaceChildren(...deerSkins.filter(s => filter === 'all' || filter === s.rarity).map(s => card(s, profile)));
+      }
+
+      function render() {
+        const api = deerGame.personal();
+        if (!api || !dialog.isConnected) return;
+        syncDeerEntry();
+        const { profile, balance } = api;
+        get('.dw-money strong').textContent = balance;
+        const wish = deerSkins.find(s => s.id === profile.wishlistSkinId);
+        const target = get('.dw-target');
+        target.innerHTML = `<div>Моя цель<b>${wish?.name || 'Цель не выбрана'}</b>
+          <button data-action="choose">${wish ? 'Сменить цель' : 'Выбрать цель'}</button>
+          ${wish ? '<button data-action="clear">Сбросить</button>' : ''}</div>`;
+        if (wish) target.prepend(sprite(wish));
+        const pity = get('.dw-pity');
+        pity.replaceChildren();
+        for (const [label, limit, count] of [['редкого',10,profile.pityRareCounter],['легендарного',30,profile.pityLegendaryCounter]]) {
+          const left = Math.max(1, limit - count);
+          const unit = left % 10 === 1 && left !== 11 ? 'крутка' : [2,3,4].includes(left % 10) && (left < 10 || left > 20) ? 'крутки' : 'круток';
+          pity.insertAdjacentHTML('beforeend', `<div>До ${label}: <b>${left} ${unit}</b><progress value="${count}" max="${limit}"></progress></div>`);
+        }
+        for (const [type, mode] of Object.entries(deerRoulette.modes)) {
+          const button = get('[data-action="'+type+'"]');
+          const missing = mode.cost - balance;
+          const needsWish = type === 'boosted' && !wish;
+          button.disabled = missing > 0 || needsWish;
+          button.nextElementSibling.textContent = [missing > 0 ? 'Не хватает ' + missing + ' согл.' : '',
+            needsWish ? 'Выберите цель в коллекции ниже' : ''].filter(Boolean).join(' · ');
+        }
+        collection(profile);
+      }
+
+      async function reel(winner) {
+        const stop = winner ? 32 : 5;
+        const start = Math.floor(Math.random() * deerSkins.length);
+        const cards = Array.from({ length: stop + 6 }, (_, i) =>
+          card(i === stop && winner ? winner : deerSkins[(start + i * 17) % deerSkins.length]));
+        track.replaceChildren(...cards);
+        const position = index => `translateX(calc(-${index + 0.5} * var(--step)))`;
+        track.style.transform = position(stop);
+        if (!winner) return;
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          animation = track.animate([{ transform:position(5) }, { transform:position(stop) }],
+            { duration:3600, easing:'cubic-bezier(.12,.62,.16,1)' });
+          await animation.finished;
+        }
+        cards[stop].classList.add('dw-winner');
+      }
+
+      async function spin(api, type) {
+        result.textContent = 'Сохраняем результат…';
+        const { droppedSkin, isDuplicate, refundedAgreements } = await api.spin(type);
+        if (!dialog.open || !dialog.isConnected) return;
+        result.textContent = 'Барабан вращается…';
+        await reel(droppedSkin);
+        result.innerHTML = `<b>${droppedSkin.name}</b> · ${titles[droppedSkin.rarity]} · ` +
+          (isDuplicate ? `Уже в коллекции! Возвращено +${refundedAgreements} согл.` :
+            `Новый скин! <button data-action="equip" data-id="${droppedSkin.id}">Надеть сразу</button>`);
+      }
+
+      async function act(action, id, api) {
+        if (action === 'normal' || action === 'boosted') return spin(api, action);
+        if (action === 'equip') {
+          if (api.profile.equippedSkin === id) return;
+          await api.equip(id);
+          result.textContent = '';
+          notify('Надето · ' + deerSkins.find(s => s.id === id).name);
+        } else {
+          const next = action === 'clear' ? null : id;
+          if (api.profile.wishlistSkinId === next) return;
+          await api.wishlist(next);
+          notify(next ? 'Новая цель · ' + deerSkins.find(s => s.id === next).name : 'Цель сброшена');
+        }
+      }
+
+      dialog.onclick = async event => {
+        const button = event.target.closest('button');
+        if (!button) return;
+        const { action, id } = button.dataset;
+        if (action === 'close') return dialog.close();
+        const api = deerGame.personal();
+        if (!api || busy) return;
+        if (action === 'filter' || action === 'choose') {
+          filter = button.dataset.filter || 'all';
+          collection(api.profile);
+          get('[data-filter="'+filter+'"]').focus({preventScroll:true});
+          if (action === 'choose') get('.dw-collection').scrollIntoView({block:'start'});
+          return;
+        }
+        busy = true;
+        toast.hidden = true;
+        get('.dw-body').inert = true;
+        dialog.setAttribute('aria-busy','true');
+        try {
+          await act(action, id, api);
+        } catch (error) {
+          if (!dialog.open) return;
+          result.textContent = '';
+          if (!deerGame.personal()) {
+            dialog.close();
+            syncDeerEntry(error);
+          } else notify(error.message);
+        } finally {
+          busy = false;
+          get('.dw-body').inert = false;
+          dialog.removeAttribute('aria-busy');
+          syncDeerEntry();
+          if (dialog.open) {
+            render();
+            const focus = id ? grid.querySelector('[data-id="'+id+'"]') : get('.dw-result button') || button;
+            focus?.focus({preventScroll:true});
+          }
+        }
+      };
+      dialog.onclose = () => {
+        clearTimeout(timer);
+        animation?.cancel();
+        dialog.remove();
+      };
+      render();
+      reel();
+      dialog.showModal();
+    }
 
     function buildStaffDashboard(report, employee) {
       const { allDates, daysInMonth, ref, leads, calls, visits, consents, fixes } = report;
@@ -10999,6 +11833,7 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
             <div style="font-size:11px;font-weight:700;color:#be123c;text-transform:uppercase;letter-spacing:0.8px;">Личный кабинет сотрудника • Группа: <span data-staff-group></span></div>
             <div style="font-size:20px;font-weight:800;color:#18181b;margin-top:2px;" id="staffDashboardName" tabindex="-1"></div>
           </div>
+          <button type="button" id="deerEntry" disabled aria-haspopup="dialog">Кастомизация оленя 🦌 <span>Загрузка…</span></button>
           <div style="display:flex;gap:10px;align-items:center;">
             <span style="font-size:12px;color:#52525b;">Отработано смен: <b>${u.shifts}</b> • До конца мес.: <b>${pkg.remCalendarDays} дн.</b> (~${remShifts} см.)</span>
           </div>
@@ -11099,6 +11934,8 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
       document.querySelectorAll('#tabContent [data-staff-group]').forEach(label => { label.textContent = u.sv; });
       staffName.focus();
       mountWinterFlight(pkg);
+      document.getElementById('deerEntry').onclick = openDeerWardrobe;
+      syncDeerEntry();
     }
 
     function setComparePreset(mode) {
