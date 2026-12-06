@@ -2117,15 +2117,15 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
   </header>
 
   <main class="container">
+    <div id="reportUpdate" class="report-update" hidden>
+      <span role="status">Доступна новая версия сайта. Обновите страницу.</span>
+      <a id="reportUpdateLink">Обновить страницу</a>
+    </div>
     <div id="uploadError" class="error-box" role="alert"></div>
     <div id="cloudReportStatus" role="status" aria-atomic="true"></div>
     <section id="uploadScreen" class="upload-screen" aria-label="Загрузка файла">
       <div class="upload-layout">
         <div class="upload-main">
-          <div id="reportUpdate" class="report-update" hidden>
-            <span role="status">Доступна новая версия сайта. Обновите страницу.</span>
-            <a id="reportUpdateLink">Обновить страницу</a>
-          </div>
           <h2>Открыть отчёт</h2>
           <p>Откройте Excel-файл сразу или войдите по имени, фамилии и паролю, чтобы открыть отчёт из облака.</p>
           <div class="drop-area">
@@ -2282,17 +2282,27 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       const currentHead = document.head.innerHTML;
       const currentEntry = entryMarkup(marker);
 
-      window.addEventListener('DOMContentLoaded', async () => {
-        const currentScripts = Array.from(document.body.children)
+      function scripts(doc) {
+        return Array.from(doc.body.children)
           .filter(element => element.tagName === 'SCRIPT').map(script => script.outerHTML).join('');
+      }
+
+      let currentScripts;
+      let etag;
+      let checking = false;
+
+      async function checkVersion() {
+        if (document.hidden || checking || !notice.hidden) return;
+        checking = true;
         const latestUrl = new URL(location.href);
         // A fresh URL also avoids stale copies at the hosting CDN.
         latestUrl.searchParams.set('_report_update', String(Date.now()));
         try {
           const response = await fetch(latestUrl, {
             cache: 'no-store',
+            headers: etag ? { 'If-None-Match': etag } : {},
             mode: 'same-origin',
-            signal: AbortSignal.timeout(8000)
+            signal: AbortSignal.timeout(30000)
           });
           if (!response.ok || !response.headers.get('content-type')?.includes('text/html')) return;
 
@@ -2300,16 +2310,27 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
           const latestMarker = latest.getElementById(marker.id);
           if (latestMarker?.parentElement !== latest.body) return;
 
-          const latestScripts = Array.from(latest.body.children)
-            .filter(element => element.tagName === 'SCRIPT').map(script => script.outerHTML).join('');
           if (latest.head.innerHTML === currentHead && entryMarkup(latestMarker) === currentEntry &&
-              latestScripts === currentScripts) return;
+              scripts(latest) === currentScripts) {
+            etag = response.headers.get('etag');
+            return;
+          }
 
           updateLink.href = latestUrl.href;
           notice.hidden = false;
         } catch {
           // A failed version check should never interrupt opening a report.
+        } finally {
+          checking = false;
         }
+      }
+
+      window.addEventListener('DOMContentLoaded', () => {
+        currentScripts = scripts(document);
+        checkVersion();
+        setInterval(checkVersion, 5 * 60 * 1000);
+        document.addEventListener('visibilitychange', checkVersion);
+        window.addEventListener('online', checkVersion);
       }, { once: true });
     })();
 
