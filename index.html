@@ -3470,17 +3470,23 @@ firebase/app/dist/esm/index.esm.js:
 
 
 
-      // 3. УТ_Визиты: A(0)=Дата, G(6)=Тип визита, J(9)=Статус, T(19)=Регион, U(20)=Сотрудник
+      // До появления «Согласования» сотрудник был в U, теперь он в V.
 
       const visits = [];
 
       const visitRows = getSheetRows(wb, 'УТ_Визиты') || [];
+      const visitHeaders = (visitRows[0] || []).map(value => cleanStr(value).toLowerCase());
+      const approvalCol = visitHeaders.indexOf('согласование');
+      const staffCol = visitHeaders.indexOf('сотрудник');
+      const visitStaffCol = staffCol >= 0 ? staffCol : (approvalCol === 20 ? 21 : 20);
 
       for (let i = 1; i < visitRows.length; i++) {
 
         const r = visitRows[i];
 
-        const staff = cleanStr(cell(r, 20));
+        if (approvalCol >= 0 && cleanStr(cell(r, approvalCol)).toLowerCase() === 'нет') continue;
+
+        const staff = cleanStr(cell(r, visitStaffCol));
 
         const regionVal = normRegion(cell(r, 19));
 
