@@ -4452,6 +4452,18 @@ re2js/build/index.js:
 
     }
 
+    // КЦ заканчивает работу 27 декабря. Календарь отчёта сохраняем полностью.
+    function visitPlanPeriod(report, dates) {
+      const planDays = report.activeYM.endsWith('-12') ? 27 : report.daysInMonth;
+      const worked = dates.filter(date => Number(date.slice(-2)) <= planDays);
+      const lastDay = Number(dates.at(-1)?.slice(-2) || 0);
+      return {
+        planDays,
+        activeDays: worked.length || 1,
+        remCalendarDays: Math.max(0, planDays - lastDay)
+      };
+    }
+
     // Поиск листа по точному имени (игнорирует лишние вкладки и пробелы)
 
     function getSheetRows(wb, targetName) {
@@ -6639,7 +6651,7 @@ re2js/build/index.js:
 
     function renderOutboundDays() {
 
-      const { allDates, daysInMonth, ref, leads, calls, visits, consents, fixes } = STATE.data;
+      const { allDates, ref, leads, calls, visits, consents, fixes } = STATE.data;
 
       let { group, region, staff } = STATE.filters;
 
@@ -6746,15 +6758,16 @@ re2js/build/index.js:
 
       const closedDatesSet = new Set(allDates.filter(d => calls.some(c => c.date === d && c.dept === 'ВМТП' && c.status !== 'Пропущенный звонок')));
 
-      const activeDays = dayRows.filter(x => closedDatesSet.has(x.date) && (x.totalCalls > 0 || x.visits > 0 || x.cold > 0)).length || 1;
+      const workedDates = dayRows.filter(x => closedDatesSet.has(x.date) && (x.totalCalls > 0 || x.visits > 0 || x.cold > 0)).map(x => x.date);
+      const { planDays, activeDays } = visitPlanPeriod(STATE.data, workedDates);
 
       const planPct = planVisits > 0 ? (tot.visits / planVisits) * 100 : 0;
 
-      const forecastVisits = (tot.visits / activeDays) * daysInMonth;
+      const forecastVisits = (tot.visits / activeDays) * planDays;
 
       const forecastPct = planVisits > 0 ? (forecastVisits / planVisits) * 100 : 0;
 
-      const planSpeed = daysInMonth > 0 ? (planVisits / daysInMonth) : 0;
+      const planSpeed = planDays > 0 ? (planVisits / planDays) : 0;
 
       const factSpeed = activeDays > 0 ? (tot.visits / activeDays) : 0;
 
@@ -6780,7 +6793,7 @@ re2js/build/index.js:
 
 
 
-      const normVisitsToday = (planVisits / daysInMonth) * activeDays;
+      const normVisitsToday = (planVisits / planDays) * activeDays;
 
       const rateVisFromCons = tot.consents > 0 ? (tot.visits / tot.consents) : 0;
 
@@ -6930,7 +6943,7 @@ re2js/build/index.js:
 
             <div class="progress-bar"><div class="progress-fill" style="width:${Math.min(planPct, 100)}%"></div></div>
 
-            <div class="kpi-sub"><span>Выполнено: <b>${planPct.toFixed(1)}%</b></span><span>Отработано дней: ${activeDays} из ${daysInMonth}</span></div>
+            <div class="kpi-sub"><span>Выполнено: <b>${planPct.toFixed(1)}%</b></span><span>Отработано дней: ${activeDays} из ${planDays}</span></div>
 
           </div>
 
@@ -7289,7 +7302,7 @@ re2js/build/index.js:
 
       const consArr = activeDayRows.map(r => r.consents);
 
-      const dailyPlanVis = (daysInMonth > 0 && planVisits > 0) ? Number((planVisits / daysInMonth).toFixed(2)) : 0;
+      const dailyPlanVis = (planDays > 0 && planVisits > 0) ? Number((planVisits / planDays).toFixed(2)) : 0;
 
       const chartDatasets = [
 
@@ -7309,7 +7322,7 @@ re2js/build/index.js:
 
           label: 'План визитов (' + dailyPlanVis.toFixed(1) + '/день)',
 
-          data: activeDayRows.map(() => dailyPlanVis),
+          data: activeDayRows.map(row => Number(row.date.slice(-2)) <= planDays ? dailyPlanVis : 0),
 
           borderColor: '#be123c',
 
@@ -8018,7 +8031,7 @@ re2js/build/index.js:
 
     function renderOutboundStaff() {
 
-      const { allDates, daysInMonth, ref, leads, calls, visits, consents, fixes } = STATE.data;
+      const { allDates, ref, leads, calls, visits, consents, fixes } = STATE.data;
 
       const { group, staffMode, singleStaff, staffSortKey, staffSortDir } = STATE.filters;
 
@@ -8028,7 +8041,7 @@ re2js/build/index.js:
 
 
       const activeDates = allDates.filter(d => calls.some(c => c.date === d && c.dept === 'ВМТП' && c.status !== 'Пропущенный звонок'));
-      const activeDays = activeDates.length || 1;
+      const { planDays, activeDays, remCalendarDays } = visitPlanPeriod(STATE.data, activeDates);
 
 
 
@@ -8080,7 +8093,7 @@ re2js/build/index.js:
 
         const planNum = plan > 0 ? (eVisits / plan) * 100 : 0;
 
-        const forecast = (eVisits / activeDays) * daysInMonth;
+        const forecast = (eVisits / activeDays) * planDays;
 
         const forecastNum = plan > 0 ? (forecast / plan) * 100 : 0;
 
@@ -8146,7 +8159,7 @@ re2js/build/index.js:
 
       const totPlanPct = tot.plan > 0 ? (tot.vis / tot.plan) * 100 : 0;
 
-      const totForePct = tot.plan > 0 ? (((tot.vis / activeDays) * daysInMonth) / tot.plan) * 100 : 0;
+      const totForePct = tot.plan > 0 ? (((tot.vis / activeDays) * planDays) / tot.plan) * 100 : 0;
 
 
 
@@ -8447,13 +8460,13 @@ re2js/build/index.js:
 
       const names = new Set(employees.map(emp => emp.name));
       mountWinterFlight({
-        history: winterHistory(allDates, activeDates, visits, employees),
-        daysInMonth,
+        history: winterHistory(allDates, activeDates, visits, employees, planDays),
+        planDays,
         profiles: flightRows.map(row => ({
           name: row.name, sv: row.emp.sv, plan: row.plan, vis: row.visits, forecastPct: row.forecastNum
         })),
         activeDays,
-        remCalendarDays: Math.max(0, daysInMonth - Number(activeDates.at(-1)?.slice(8, 10) || 0)),
+        remCalendarDays,
         kcTotals: {
           plan: employees.reduce((sum, emp) => sum + (emp.planVisits || 0), 0),
           vis: visits.reduce((sum, visit) => sum + Number(names.has(visit.staff) && visit.visitType !== 'Повторный визит'), 0)
@@ -8474,6 +8487,7 @@ re2js/build/index.js:
       const activeDatesList = allDates.filter(d => calls.some(c => c.date === d && c.dept === 'ВМТП' && c.status !== 'Пропущенный звонок'));
 
       const activeDays = activeDatesList.length || 1;
+      const { planDays, activeDays: visitDays } = visitPlanPeriod(STATE.data, activeDatesList);
 
       const activeSet = new Set(activeDatesList);
 
@@ -8535,7 +8549,7 @@ re2js/build/index.js:
 
         const visPctNum = rp.visits > 0 ? (rVis / rp.visits) * 100 : 0;
 
-        const visForeNum = rp.visits > 0 ? (((rVis / activeDays) * daysInMonth) / rp.visits) * 100 : 0;
+        const visForeNum = rp.visits > 0 ? (((rVis / visitDays) * planDays) / rp.visits) * 100 : 0;
 
 
 
@@ -8577,7 +8591,7 @@ re2js/build/index.js:
 
       const totVisPct = totPlanVis > 0 ? (totVis / totPlanVis) * 100 : 0;
 
-      const totVisFore = totPlanVis > 0 ? (((totVis / activeDays) * daysInMonth) / totPlanVis) * 100 : 0;
+      const totVisFore = totPlanVis > 0 ? (((totVis / visitDays) * planDays) / totPlanVis) * 100 : 0;
 
       const totDealPct = totPlanDeals > 0 ? (totDeals / totPlanDeals) * 100 : 0;
 
@@ -8611,7 +8625,7 @@ re2js/build/index.js:
 
             <h3>Выполнение планов по салонам / регионам</h3>
 
-            <span style="font-size:12px;color:var(--text-muted);">Расчёт прогноза по ${activeDays} отработанным дням из ${daysInMonth}</span>
+            <span style="font-size:12px;color:var(--text-muted);">Визиты: ${visitDays} из ${planDays} дн. · Сделки: ${activeDays} из ${daysInMonth} дн.</span>
 
           </div>
 
@@ -9065,13 +9079,14 @@ re2js/build/index.js:
 
             const monthPlan = metric === 'deals' ? r.planDeals : r.planVisits;
 
-            const dailyNorm = daysInMonth > 0 ? (monthPlan / daysInMonth) : 0;
+            const period = metric === 'deals' ? daysInMonth : planDays;
+            const dailyNorm = monthPlan / period;
 
             planDailyDatasets.push({
 
               label: r.region + ' (План)',
 
-              data: activeDatesList.map(() => Number(dailyNorm.toFixed(2))),
+              data: activeDatesList.map(date => Number(date.slice(-2)) <= period ? Number(dailyNorm.toFixed(2)) : 0),
 
               borderColor: color,
 
@@ -9091,7 +9106,7 @@ re2js/build/index.js:
 
               label: r.region + ' (План)',
 
-              data: activeDatesList.map((_, i) => Number((dailyNorm * (i + 1)).toFixed(1))),
+              data: activeDatesList.map((_, i) => Number((dailyNorm * Math.min(i + 1, period)).toFixed(1))),
 
               borderColor: color,
 
@@ -9113,13 +9128,13 @@ re2js/build/index.js:
 
           const r = rows.at(0);
 
-          const vNorm = daysInMonth > 0 ? (r.planVisits / daysInMonth) : 0;
+          const vNorm = r.planVisits / planDays;
 
           const dNorm = daysInMonth > 0 ? (r.planDeals / daysInMonth) : 0;
 
           planDailyDatasets.push(
 
-            { label: 'Визиты (План)', data: activeDatesList.map(() => Number(vNorm.toFixed(2))), borderColor: '#2563eb', backgroundColor: 'transparent', borderDash: new Array(6, 4), borderWidth: 1.6, pointRadius: 0 },
+            { label: 'Визиты (План)', data: activeDatesList.map(date => Number(date.slice(-2)) <= planDays ? Number(vNorm.toFixed(2)) : 0), borderColor: '#2563eb', backgroundColor: 'transparent', borderDash: new Array(6, 4), borderWidth: 1.6, pointRadius: 0 },
 
             { label: 'Сделки (План)', data: activeDatesList.map(() => Number(dNorm.toFixed(2))), borderColor: '#be123c', backgroundColor: 'transparent', borderDash: new Array(6, 4), borderWidth: 1.6, pointRadius: 0 }
 
@@ -9127,7 +9142,7 @@ re2js/build/index.js:
 
           planCumDatasets.push(
 
-            { label: 'Визиты (План)', data: activeDatesList.map((_, i) => Number((vNorm * (i + 1)).toFixed(1))), borderColor: '#2563eb', backgroundColor: 'transparent', borderDash: new Array(6, 4), borderWidth: 1.6, pointRadius: 0 },
+            { label: 'Визиты (План)', data: activeDatesList.map((_, i) => Number((vNorm * Math.min(i + 1, planDays)).toFixed(1))), borderColor: '#2563eb', backgroundColor: 'transparent', borderDash: new Array(6, 4), borderWidth: 1.6, pointRadius: 0 },
 
             { label: 'Сделки (План)', data: activeDatesList.map((_, i) => Number((dNorm * (i + 1)).toFixed(1))), borderColor: '#be123c', backgroundColor: 'transparent', borderDash: new Array(6, 4), borderWidth: 1.6, pointRadius: 0 }
 
@@ -9504,7 +9519,7 @@ re2js/build/index.js:
 
     function renderOutboundAudit() {
 
-      const { allDates, daysInMonth, ref, leads, calls, visits, consents, fixes } = STATE.data;
+      const { allDates, ref, leads, calls, visits, consents, fixes } = STATE.data;
 
       const { group } = STATE.filters;
 
@@ -9514,13 +9529,7 @@ re2js/build/index.js:
 
       const activeDatesList = allDates.filter(d => calls.some(c => c.date === d && c.dept === 'ВМТП' && c.status !== 'Пропущенный звонок'));
 
-      const activeDays = activeDatesList.length || 1;
-
-      const lastDateStr = activeDatesList.length ? activeDatesList[activeDatesList.length - 1] : '';
-
-      const lastDayNum = lastDateStr ? Number(lastDateStr.slice(8, 10)) : activeDays;
-
-      const remCalendarDays = Math.max(0, daysInMonth - lastDayNum);
+      const { planDays, activeDays, remCalendarDays } = visitPlanPeriod(STATE.data, activeDatesList);
 
 
 
@@ -9566,7 +9575,7 @@ re2js/build/index.js:
 
         const plan = emp.planVisits || 0;
 
-        const forecastPct = plan > 0 ? (((eVisits / activeDays) * daysInMonth) / plan) * 100 : 0;
+        const forecastPct = plan > 0 ? (((eVisits / activeDays) * planDays) / plan) * 100 : 0;
 
 
 
@@ -9910,7 +9919,7 @@ re2js/build/index.js:
 
           planCardHtml = `
 
-            <div>• Осталось до конца месяца: <b>${remCalendarDays} дн.</b> (по графику ${schedLabel} это <b>${shiftsLabel}</b>), не хватает <b>${Math.round(remVisits)} виз.</b></div>
+            <div>• Осталось дней по плану: <b>${remCalendarDays} дн.</b> (по графику ${schedLabel} это <b>${shiftsLabel}</b>), не хватает <b>${Math.round(remVisits)} виз.</b></div>
 
             <div>• Текущий темп: <b>${curSpeed.toFixed(1)} виз./см</b> → <b>Реалистичный план роста: ${exactNeed.toFixed(1)} виз./см</b> (сотрудник закроет <b>100% плана</b>).</div>`;
 
@@ -9928,7 +9937,7 @@ re2js/build/index.js:
 
           planCardHtml = `
 
-            <div>• Осталось до конца месяца: <b>${remCalendarDays} дн.</b> (по графику ${schedLabel} это <b>${shiftsLabel}</b>), отставание <b>${Math.round(remVisits)} виз.</b> (для 100% нужно нереальные ${exactNeed.toFixed(1)} виз./см).</div>
+            <div>• Осталось дней по плану: <b>${remCalendarDays} дн.</b> (по графику ${schedLabel} это <b>${shiftsLabel}</b>), отставание <b>${Math.round(remVisits)} виз.</b> (для 100% нужно нереальные ${exactNeed.toFixed(1)} виз./см).</div>
 
             <div>• Текущий темп: <b>${curSpeed.toFixed(1)} виз./см</b> → <b>Реалистичный шаг: ${realisticCap.toFixed(1)} виз./см</b> — выведет сотрудника на <b>${pctRange} плана</b> вместо текущих ${m.forecastPct.toFixed(0)}%.</div>`;
 
@@ -9960,7 +9969,7 @@ re2js/build/index.js:
 
             coefCardHtml = `
 
-              <div>• Осталось до конца месяца: <b>${remCalendarDays} дн.</b> (по графику ${schedLabel} это <b>${shiftsLabel}</b>), текущий показатель: <b style="color:#be123c;">${m.cleanPct.toFixed(1)}%</b> (взято <b>${m.cleanLiq}</b> чист. ликв. на <b>${m.visits}</b> виз.).</div>
+              <div>• Осталось дней по плану: <b>${remCalendarDays} дн.</b> (по графику ${schedLabel} это <b>${shiftsLabel}</b>), текущий показатель: <b style="color:#be123c;">${m.cleanPct.toFixed(1)}%</b> (взято <b>${m.cleanLiq}</b> чист. ликв. на <b>${m.visits}</b> виз.).</div>
 
               <div>• При текущем темпе <b>${curSpeed.toFixed(1)} виз./см</b> к концу месяца ожидается <b>${Math.round(projVisitsEnd)} виз.</b> — лимит ликвидных для порога <b>11.1% (×1.2)</b> уже исчерпан (лимит ${Math.round(targetTotalLiq12)} ликв.). Чтобы выйти на <b>×1.2</b>, нужно дожимать уже взятые лиды без набора новых холодных (или поднять темп до <b>${((m.cleanLiq * 0.111 - m.cleanVis) / avgRemShifts).toFixed(1)} виз./см</b>).</div>`;
 
@@ -9978,7 +9987,7 @@ re2js/build/index.js:
 
             coefCardHtml = `
 
-              <div>• Осталось до конца месяца: <b>${remCalendarDays} дн.</b> (по графику ${schedLabel} это <b>${shiftsLabel}</b>), текущий показатель: <b style="color:#be123c;">${m.cleanPct.toFixed(1)}%</b> (сейчас берёт <b>${curLiqShift.toFixed(1)} чист. ликв./см</b>).</div>
+              <div>• Осталось дней по плану: <b>${remCalendarDays} дн.</b> (по графику ${schedLabel} это <b>${shiftsLabel}</b>), текущий показатель: <b style="color:#be123c;">${m.cleanPct.toFixed(1)}%</b> (сейчас берёт <b>${curLiqShift.toFixed(1)} чист. ликв./см</b>).</div>
 
               <div>• При текущем темпе <b>${curSpeed.toFixed(1)} виз./см</b> (прогноз <b>${Math.round(projVisitsEnd)} виз.</b> к концу месяца) для выхода на коэффициент <b>×1.2 (≥11.1%)</b> нужно брать не более <b style="color:#15803d;">${liqRange}</b> (остаток лимита: <b>${Math.round(remLiqAllowance)} чист. ликв.</b>).</div>`;
 
@@ -10004,7 +10013,7 @@ re2js/build/index.js:
 
           coefCardHtml = `
 
-            <div>• Осталось до конца месяца: <b>${remCalendarDays} дн.</b> (по графику ${schedLabel} это <b>${shiftsLabel}</b>), текущий показатель: <b style="color:#15803d;">${m.cleanPct.toFixed(1)}% (коэф. ×1.2)</b>, сейчас берёт <b>${curLiqShift.toFixed(1)} чист. ликв./см</b>.</div>
+            <div>• Осталось дней по плану: <b>${remCalendarDays} дн.</b> (по графику ${schedLabel} это <b>${shiftsLabel}</b>), текущий показатель: <b style="color:#15803d;">${m.cleanPct.toFixed(1)}% (коэф. ×1.2)</b>, сейчас берёт <b>${curLiqShift.toFixed(1)} чист. ликв./см</b>.</div>
 
             <div>• При темпе <b>${curSpeed.toFixed(1)} виз./см</b> (прогноз <b>${Math.round(projVisitsEnd)} виз.</b>) можно безопасно брать до <b style="color:#15803d;">${freeRange}</b> (запас: <b>+${Math.max(0, Math.round(remLiqAllowance))} чист. ликв.</b>), сохраняя коэффициент <b>×1.2</b>. ${extraNote}</div>`;
 
@@ -10676,7 +10685,7 @@ re2js/build/index.js:
 
                       spCoefHtml = `
 
-                        <div>• Осталось до конца месяца: <b>${remCalendarDays} дн.</b> (по графику ${schedLabel} это <b>${shiftsLbl}</b>), текущий показатель: <b style="color:#be123c;">${v.toFixed(1)}%</b> (взято <b>${r.cleanLiq}</b> чист. ликв. на <b>${r.cleanVis}</b> виз.).</div>
+                        <div>• Осталось дней по плану: <b>${remCalendarDays} дн.</b> (по графику ${schedLabel} это <b>${shiftsLbl}</b>), текущий показатель: <b style="color:#be123c;">${v.toFixed(1)}%</b> (взято <b>${r.cleanLiq}</b> чист. ликв. на <b>${r.cleanVis}</b> виз.).</div>
 
                         <div>• При темпе <b>${curSpd.toFixed(1)} виз./см</b> прогноз к концу месяца — <b>${Math.round(projVis)} виз.</b> Лимит ликвидных для порога <b>11.1% (×1.2)</b> уже исчерпан (лимит ${Math.round(targetLiq12)} ликв.) — нужно дожимать текущие лиды без набора новых холодных.</div>`;
 
@@ -10690,7 +10699,7 @@ re2js/build/index.js:
 
                       spCoefHtml = `
 
-                        <div>• Осталось до конца месяца: <b>${remCalendarDays} дн.</b> (по графику ${schedLabel} это <b>${shiftsLbl}</b>), текущий показатель: <b style="color:#be123c;">${v.toFixed(1)}%</b> (сейчас берёт <b>${curLiqSh.toFixed(1)} чист. ликв./см</b>).</div>
+                        <div>• Осталось дней по плану: <b>${remCalendarDays} дн.</b> (по графику ${schedLabel} это <b>${shiftsLbl}</b>), текущий показатель: <b style="color:#be123c;">${v.toFixed(1)}%</b> (сейчас берёт <b>${curLiqSh.toFixed(1)} чист. ликв./см</b>).</div>
 
                         <div>• При темпе <b>${curSpd.toFixed(1)} виз./см</b> (прогноз <b>${Math.round(projVis)} виз.</b>) для выхода на порог <b>11.1% (×1.2)</b> нужно брать не более <b style="color:#15803d;">${lRng}</b> (остаток лимита: <b>${Math.round(remAllow)} чист. ликв.</b>).</div>`;
 
@@ -10708,7 +10717,7 @@ re2js/build/index.js:
 
                     spCoefHtml = `
 
-                      <div>• Осталось до конца месяца: <b>${remCalendarDays} дн.</b> (по графику ${schedLabel} это <b>${shiftsLbl}</b>), текущий показатель: <b style="color:#15803d;">${v.toFixed(1)}%</b> (сейчас берёт <b>${curLiqSh.toFixed(1)} чист. ликв./см</b>).</div>
+                      <div>• Осталось дней по плану: <b>${remCalendarDays} дн.</b> (по графику ${schedLabel} это <b>${shiftsLbl}</b>), текущий показатель: <b style="color:#15803d;">${v.toFixed(1)}%</b> (сейчас берёт <b>${curLiqSh.toFixed(1)} чист. ликв./см</b>).</div>
 
                       <div>• При темпе <b>${curSpd.toFixed(1)} виз./см</b> (прогноз <b>${Math.round(projVis)} виз.</b>) можно безопасно брать до <b style="color:#15803d;">${fRng}</b> (запас: <b>+${Math.max(0, Math.round(remAllow))} чист. ликв.</b>), сохраняя уровень <b>≥11.1%</b>. ${extra}</div>`;
 
@@ -12153,10 +12162,10 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
     // Диспетчер отображения активной вкладки
 
     function getPlanBaseMetrics() {
-      const { allDates, daysInMonth, ref, leads, calls, visits, consents, fixes } = STATE.data;
+      const { allDates, ref, leads, calls, visits, consents, fixes } = STATE.data;
       const { group } = STATE.filters;
       const activeDatesList = allDates.filter(d => calls.some(c => c.date === d && c.dept === 'ВМТП' && c.status !== 'Пропущенный звонок'));
-      const activeDays = activeDatesList.length || 1;
+      const { activeDays } = visitPlanPeriod(STATE.data, activeDatesList);
       const allEmps = Object.values(ref.vmtp).filter(e => group === 'ALL' || e.sv === group);
       const empSet = new Set(allEmps.map(e => e.name));
 
@@ -12233,7 +12242,7 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
     }
 
     function renderOutboundPlanning() {
-      const { allDates, daysInMonth, ref, leads, calls, visits, consents, fixes } = STATE.data;
+      const { allDates, ref, leads, calls, visits, consents, fixes } = STATE.data;
       const { group } = STATE.filters;
       if (!STATE.planSim || STATE.planSim.coldDelta === undefined) {
         STATE.planSim = { coldDelta: 0, consDelta: 0, cleanPp: 0, ansDelta: 0 };
@@ -12241,10 +12250,7 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
       const sim = STATE.planSim;
 
       const activeDatesList = allDates.filter(d => calls.some(c => c.date === d && c.dept === 'ВМТП' && c.status !== 'Пропущенный звонок'));
-      const activeDays = activeDatesList.length || 1;
-      const lastDateStr = activeDatesList.length ? activeDatesList[activeDatesList.length - 1] : '';
-      const lastDayNum = lastDateStr ? Number(lastDateStr.slice(8, 10)) : activeDays;
-      const remCalendarDays = Math.max(0, daysInMonth - lastDayNum);
+      const { activeDays, remCalendarDays } = visitPlanPeriod(STATE.data, activeDatesList);
       const activeSet = new Set(activeDatesList);
 
       const allEmps = Object.values(ref.vmtp).filter(e => group === 'ALL' || e.sv === group);
@@ -12463,7 +12469,7 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
             </div>
           </div>
           <div style="font-size:12px;color:#52525b;text-align:right;">
-            Отработано: <b>${activeDays} дн.</b> • Осталось до конца месяца: <b>${remCalendarDays} дн.</b>
+            Отработано: <b>${activeDays} дн.</b> • Осталось дней по плану: <b>${remCalendarDays} дн.</b>
           </div>
         </div>
 
@@ -12680,7 +12686,7 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
     }
 
 
-    function winterHistory(allDates, activeDates, visits, employees) {
+    function winterHistory(allDates, activeDates, visits, employees, planDays) {
       const staff = new Set(employees.map(emp => emp.name));
       const counts = new Map(allDates.map(date => [date, new Map()]));
       let last = activeDates.at(-1) || '';
@@ -12693,7 +12699,7 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
       let activeDays = 0, total = 0;
       const cumulative = new Map();
       return allDates.filter(date => date <= last).map(date => {
-        if (activeDates.includes(date)) activeDays++;
+        if (Number(date.slice(-2)) <= planDays && activeDates.includes(date)) activeDays++;
         for (const [name, count] of counts.get(date)) {
           cumulative.set(name, (cumulative.get(name) || 0) + count);
           total += count;
@@ -12776,12 +12782,12 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
         }
         const rows = packageRef.profiles.map(row => {
           const vis = day.visits[row.name] || 0;
-          const forecastPct = row.plan > 0 ? vis / Math.max(1, day.activeDays) * packageRef.daysInMonth / row.plan * 100 : 0;
+          const forecastPct = row.plan > 0 ? vis / Math.max(1, day.activeDays) * packageRef.planDays / row.plan * 100 : 0;
           return {...row, vis, forecastPct};
         });
         const kcTotals = packageRef.kcTotals && {...packageRef.kcTotals, vis:day.total};
         render({...packageRef, kcTotals, activeDays:day.activeDays,
-          remCalendarDays:packageRef.daysInMonth - Number(day.date.slice(-2))}, rows, dateLabel);
+          remCalendarDays:Math.max(0, packageRef.planDays - Number(day.date.slice(-2)))}, rows, dateLabel);
         timer = setTimeout(advanceDay, 1200);
         setPlaying(true);
       }
@@ -13258,12 +13264,9 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
     }
 
     function buildStaffDashboard(report, employee) {
-      const { allDates, daysInMonth, ref, leads, calls, visits, consents, fixes } = report;
+      const { allDates, ref, leads, calls, visits, consents, fixes } = report;
       const activeDatesList = allDates.filter(d => calls.some(c => c.date === d && c.dept === 'ВМТП' && c.status !== 'Пропущенный звонок'));
-      const activeDays = activeDatesList.length || 1;
-      const lastDateStr = activeDatesList.length ? activeDatesList[activeDatesList.length - 1] : '';
-      const lastDayNum = lastDateStr ? Number(lastDateStr.slice(8, 10)) : activeDays;
-      const remCalendarDays = Math.max(0, daysInMonth - lastDayNum);
+      const { planDays, activeDays, remCalendarDays } = visitPlanPeriod(report, activeDatesList);
 
       const employees = Object.values(ref.vmtp);
 
@@ -13283,7 +13286,7 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
         const cleanLiq = Math.max(0, liquid - eFixes.length);
         const shifts = emp.shifts || 0;
         const plan = emp.planVisits || 0;
-        const forecastPct = plan > 0 ? (((eVis / activeDays) * daysInMonth) / plan) * 100 : 0;
+        const forecastPct = plan > 0 ? (((eVis / activeDays) * planDays) / plan) * 100 : 0;
 
         const days = allDates.map(d => {
           const dl = eLeads.filter(x => x.date === d);
@@ -13358,8 +13361,8 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
 
       return {
         activeDays,
-        history: winterHistory(allDates, activeDatesList, visits, employees),
-        daysInMonth,
+        history: winterHistory(allDates, activeDatesList, visits, employees, planDays),
+        planDays,
         remCalendarDays,
         kcAvg,
         groupAvgs,
@@ -13413,7 +13416,7 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
           </div>
           <button type="button" id="deerEntry" disabled aria-haspopup="dialog">Кастомизация оленя 🦌 <span>Загрузка…</span></button>
           <div style="display:flex;gap:10px;align-items:center;">
-            <span style="font-size:12px;color:#52525b;">Отработано смен: <b>${u.shifts}</b> • До конца мес.: <b>${pkg.remCalendarDays} дн.</b> (~${remShifts} см.)</span>
+            <span style="font-size:12px;color:#52525b;">Отработано смен: <b>${u.shifts}</b> • Осталось дней по плану: <b>${pkg.remCalendarDays} дн.</b> (~${remShifts} см.)</span>
           </div>
         </div>
 
@@ -13426,7 +13429,7 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
           <div class="kpi-card">
             <div class="kpi-title">Мой прогноз выполнения</div>
             <div class="kpi-value" style="color:${fColor};">${u.plan > 0 ? u.forecastPct.toFixed(1) + '%' : '—'}</div>
-            <div class="kpi-sub"><span>Ожидается: <b>${Math.round((u.vis / pkg.activeDays) * pkg.daysInMonth)} виз.</b></span><span>${u.plan > 0 && remVis > 0 ? `Нужно: <b>${needPerShift.toFixed(1)} виз./см</b>` : 'План в графике'}</span></div>
+            <div class="kpi-sub"><span>Ожидается: <b>${Math.round((u.vis / pkg.activeDays) * pkg.planDays)} виз.</b></span><span>${u.plan > 0 && remVis > 0 ? `Нужно: <b>${needPerShift.toFixed(1)} виз./см</b>` : 'План в графике'}</span></div>
           </div>
           <div class="kpi-card">
             <div class="kpi-title">Холодные / Ликвидные</div>
