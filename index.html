@@ -1488,6 +1488,16 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
   }
   .report-update[hidden] { display: none; }
   .report-update a { color: inherit; font-weight: 700; }
+  .report-update button {
+    background: transparent;
+    border: 0;
+    padding: 0;
+    color: inherit;
+    font: inherit;
+    font-weight: 700;
+    text-decoration: underline;
+    cursor: pointer;
+  }
   #reportLogin form { display: grid; gap: 12px; }
   #reportLogin h2 { font-size: 24px; }
   #reportLoginReports { min-width: 0; border: 1px solid #c9d4e3; border-radius: 8px; padding: 8px 12px; }
@@ -2121,6 +2131,10 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       <span role="status">Доступна новая версия сайта. Обновите страницу.</span>
       <a id="reportUpdateLink">Обновить страницу</a>
     </div>
+    <div id="cloudUpdate" class="report-update" role="status" hidden>
+      <span>Отчёт в облаке обновился. Чтобы загрузить актуальные данные, обновите страницу и войдите снова.</span>
+      <button type="button" id="reloadCloudReport">Обновить страницу</button>
+    </div>
     <div id="uploadError" class="error-box" role="alert"></div>
     <div id="cloudReportStatus" role="status" aria-atomic="true"></div>
     <section id="uploadScreen" class="upload-screen" aria-label="Загрузка файла">
@@ -2267,7 +2281,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 
   <script id="reportVersionCheck">
     (() => {
-      if (location.protocol !== 'https:' && location.protocol !== 'http:') return;
+      const hosted = location.protocol === 'https:' || location.protocol === 'http:';
+      const interval = 60_000;
 
       const marker = document.currentScript;
       const notice = document.getElementById('reportUpdate');
@@ -2279,8 +2294,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       }
 
       // Capture the markup before the app scripts change the page.
-      const currentHead = document.head.innerHTML;
-      const currentEntry = entryMarkup(marker);
+      const currentHead = hosted && document.head.innerHTML;
+      const currentEntry = hosted && entryMarkup(marker);
 
       function scripts(doc) {
         return Array.from(doc.body.children)
@@ -2292,7 +2307,6 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       let checking = false;
 
       async function checkVersion() {
-        if (document.hidden || checking || !notice.hidden) return;
         checking = true;
         const latestUrl = new URL(location.href);
         // A fresh URL also avoids stale copies at the hosting CDN.
@@ -2325,12 +2339,24 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         }
       }
 
+      function onReportClick(check, canCheck) {
+        let nextCheck = 0;
+        document.addEventListener('click', () => {
+          const now = performance.now();
+          if (now < nextCheck || document.hidden || !canCheck()) return;
+          nextCheck = now + interval;
+          void check();
+        }, true);
+      }
+
       window.addEventListener('DOMContentLoaded', () => {
-        currentScripts = scripts(document);
-        checkVersion();
-        setInterval(checkVersion, 5 * 60 * 1000);
-        document.addEventListener('visibilitychange', checkVersion);
-        window.addEventListener('online', checkVersion);
+        if (hosted) {
+          currentScripts = scripts(document);
+          onReportClick(checkVersion, () => !checking && notice.hidden);
+        }
+        onReportClick(checkCloudUpdates, () =>
+          cloudUpdateNotice.hidden && [...STATE.reports.values()].some(report => report.savedAt)
+        );
       }, { once: true });
     })();
 
@@ -5543,6 +5569,28 @@ re2js/build/index.js:
       return pendingCloudCatalog;
     }
 
+    const cloudUpdateNotice = document.getElementById('cloudUpdate');
+    let checkingCloudUpdates = false;
+
+    async function checkCloudUpdates() {
+      if (checkingCloudUpdates) return;
+      const opened = STATE.reports;
+      checkingCloudUpdates = true;
+      try {
+        const { reports } = await getCloudReportCatalog();
+        if (opened !== STATE.reports) return;
+        cloudUpdateNotice.hidden = !reports.some(({ month, savedAt }) =>
+          new Date(savedAt).getTime() > opened.get(month)?.savedAt?.getTime()
+        );
+      } catch {
+        // Keep the opened data available and retry on the next check.
+      } finally {
+        checkingCloudUpdates = false;
+      }
+    }
+
+    document.getElementById('reloadCloudReport').addEventListener('click', () => location.reload());
+
     async function showLatestCloudReportDetails() {
       try {
         const { reports } = await getCloudReportCatalog();
@@ -6507,6 +6555,7 @@ re2js/build/index.js:
 
     function initReportMonthFilter(reports, includeWorkbookMonths = false, firstMonth = reports[0].activeYM) {
       STATE.reports = new Map(reports.map(report => [report.activeYM, report]));
+      cloudUpdateNotice.hidden = true;
       if (includeWorkbookMonths) {
         const [report] = reports;
         const vmtp = Object.fromEntries(Object.entries(report.ref.vmtp).map(([name, emp]) => [
