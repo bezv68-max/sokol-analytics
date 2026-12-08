@@ -5277,6 +5277,11 @@ re2js/build/index.js:
 
     function findReportEmployees(ref, loginWords) {
       const employees = new Map(Object.values(ref.vmtp).map(employee => [employee.name, employee]));
+      for (const name of ref.vhod || []) {
+        if (!employees.has(name) && nameWords(name).join(' ') === 'мария козина' && loginWords.includes('мария')) {
+          employees.set(name, { name, inbound: true });
+        }
+      }
       for (const name of [...(ref.vhod || []), ...(ref.vsv || [])]) {
         if (!employees.has(name)) employees.set(name, { name });
       }
@@ -5383,7 +5388,7 @@ re2js/build/index.js:
           for (const report of reports) {
             const matches = findReportEmployees(report.ref, words);
             ambiguous ||= matches.length > 1;
-            if (matches.length === 1 && report.ref.vmtp[matches[0].name]) {
+            if (matches.length === 1 && (matches[0].inbound || report.ref.vmtp[matches[0].name])) {
               employees.set(report.activeYM, matches[0]);
             }
           }
@@ -10818,17 +10823,78 @@ re2js/build/index.js:
 
 
 
+    function buildInboundDashboard(report, profile) {
+      const days = inboundRows(report, 'masha', false, profile);
+      const hours = inboundRows(report, 'masha', false, profile, true);
+      const sum = key => days.reduce((total, row) => total + row[key], 0);
+      const totals = Object.fromEntries(['inAll', 'inAcc', 'inMiss', 'inSpam', 'inMinNum', 'outAll', 'out40'].map(key => [key, sum(key)]));
+      return { profile, days, hours, totals };
+    }
+
+    function renderInboundPersonal({ profile, days, hours, totals: t }) {
+      const content = document.getElementById('tabContent');
+      const rate = row => row.inAll > row.inSpam ? pct(row.inAcc, row.inAll - row.inSpam) : '—';
+      const average = row => row.inAcc ? (row.inMinNum / row.inAcc).toFixed(1) : '—';
+      const card = (title, value, note) => `
+        <div class="kpi-card"><div class="kpi-title">${title}</div>
+          <div class="kpi-value">${value}</div><div class="kpi-sub">${note}</div></div>`;
+      content.innerHTML = `
+        <div class="filters-card" style="justify-content:space-between">
+          <div><div style="font-size:11px;font-weight:700;color:var(--primary);text-transform:uppercase;letter-spacing:.8px">Личный кабинет сотрудника • Входящая линия</div>
+            <div id="staffDashboardName" tabindex="-1" style="font-size:20px;font-weight:800;margin-top:2px"></div></div>
+          <span>Смен со звонками: <b>${days.length}</b></span>
+        </div>`;
+      const name = content.querySelector('#staffDashboardName');
+      name.textContent = profile.name;
+      name.focus();
+      if (!days.length) {
+        content.insertAdjacentHTML('beforeend', '<div class="section-card">В этом месяце в ваши смены звонков пока нет.</div>');
+        return;
+      }
+      content.insertAdjacentHTML('beforeend', `
+        <div class="kpi-grid">
+          ${card('Принято мной', numFmt(t.inAcc), (t.inAcc / days.length).toFixed(1) + ' за смену')}
+          ${card('Доля принятых', rate(t), numFmt(t.inAll - t.inSpam) + ' входящих без коротких')}
+          ${card('Пропуски линии от 5 с', numFmt(t.inMiss), 'Обрывы до 5 с: ' + numFmt(t.inSpam))}
+          ${card('На входящих, мин', numFmt(Math.round(t.inMinNum)), average(t) + ' мин за разговор')}
+          ${card('Мои исходящие', numFmt(t.outAll), 'От 40 с: ' + numFmt(t.out40))}
+        </div>
+        <div class="section-card">
+          <div class="section-header"><h3>Звонки в мои смены</h3>
+            <div class="toggle-group"><button class="toggle-btn active" type="button">По дням</button>
+              <button class="toggle-btn" type="button">По часам</button></div>
+          </div>
+          <p style="font-size:13px;color:var(--text-muted);line-height:1.5">Учитываем только рабочее время по графику. Пропуски относятся ко всей линии в вашу смену. В долю принятых не входят обрывы короче 5 секунд и звонки, на которые ответили коллеги.</p>
+          <div class="table-wrap"><table></table></div>
+        </div>`);
+      const buttons = content.querySelectorAll('.toggle-btn');
+      function showRows(byHour) {
+        buttons.forEach((button, index) => {
+          const active = Boolean(index) === byHour;
+          button.classList.toggle('active', active);
+          button.setAttribute('aria-pressed', String(active));
+        });
+        const rows = byHour ? hours : days;
+        const peak = Math.max(1, ...rows.map(row => row.inAll));
+        const label = key => byHour ? (key >= 0 ? String(key).padStart(2, '0') + ':00' : 'Без времени') : fmtDate(key);
+        const cells = row => `<td style="color:var(--success)">${row.inAcc}</td><td>${rate(row)}</td>
+          <td style="color:var(--primary)">${row.inMiss}</td><td>${row.inSpam}</td>
+          <td>${row.inMinNum.toFixed(1)}</td><td>${average(row)}</td><td>${row.outAll}</td><td>${row.out40}</td>`;
+        content.querySelector('table').innerHTML = `
+          <thead><tr><th>${byHour ? 'Час за месяц' : 'Дата'}</th><th>Входящие</th><th>Принято</th><th>Доля</th>
+            <th>Пропуски ≥ 5 с</th><th>Обрывы &lt; 5 с</th><th>Входящие, мин</th><th>Мин за разговор</th><th>Исходящие</th><th>Из них ≥ 40 с</th></tr></thead>
+          <tbody>${rows.map(row => `<tr><td>${label(row.date)}</td>
+            <td style="background:linear-gradient(to right,#ffe4e6 ${100 * row.inAll / peak}%,transparent 0)">${row.inAll}</td>${cells(row)}</tr>`).join('')}</tbody>
+          <tfoot><tr><td>Итого</td><td>${t.inAll}</td>${cells(t)}</tr></tfoot>`;
+      }
+      buttons.forEach((button, index) => { button.onclick = () => showRows(Boolean(index)); });
+      showRows(false);
+    }
+
     // Вкладка 2.1: Входящая линия — Отчёт по дням (Всего/Сотрудник)
 
-    function renderInboundDays() {
-
-      const { allDates, ref, calls } = STATE.data;
-
-      const { inboundMode } = STATE.filters;
-
-
-
-      const { inboundHoursOnly } = STATE.filters;
+    function inboundRows(report, inboundMode, inboundHoursOnly, employee = null, byHour = false) {
+      const { allDates, ref, calls } = report;
 
       const isMashaWork = (c) => c.workTime === 'работает' && c.workShift === 'работает';
 
@@ -10838,6 +10904,7 @@ re2js/build/index.js:
 
       const isMashaLine = (c) => c.dept === 'ВХОД' || vhodSet.has(c.staff.toLowerCase());
 
+      const isOperator = employee ? c => c.staff.toLowerCase() === employee.name.toLowerCase() : isMashaLine;
       const isVsvLine = (c) => c.dept === 'ВСВ' || vsvSet.has(c.staff.toLowerCase());
 
       const isVmtpLine = (c) => c.dept === 'ВМТП' || Boolean(ref.vmtp[c.staff]);
@@ -10850,13 +10917,21 @@ re2js/build/index.js:
 
 
 
-      const rows = allDates.map(d => {
-
-        const rawDateCalls = calls.filter(c => c.date === d && matchHour(c));
+      const groups = new Map();
+      for (const call of calls) {
+        if (!matchHour(call)) continue;
+        const key = byHour ? call.hour : call.date;
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(call);
+      }
+      const keys = byHour ? [...groups.keys()].sort((a, b) => a - b) : allDates;
+      const maxD = allDates.filter(d => groups.has(d) || inboundHoursOnly && calls.some(c => c.date === d)).pop();
+      return keys.map(d => {
+        const rawDateCalls = groups.get(d) || [];
 
         const dateCalls = rawDateCalls.filter(isKCLine);
 
-        const mashaLineCalls = dateCalls.filter(c => isMashaLine(c));
+        const mashaLineCalls = dateCalls.filter(isOperator);
 
 
 
@@ -10866,7 +10941,7 @@ re2js/build/index.js:
 
           ? rawDateCalls.filter(c => c.type === 'входящий' && isOurKC(c))
 
-          : rawDateCalls.filter(c => c.type === 'входящий' && isOurKC(c) && isMashaWork(c) && !(c.status === 'Успешный звонок' && !isMashaLine(c)));
+          : rawDateCalls.filter(c => c.type === 'входящий' && isOurKC(c) && isMashaWork(c) && !(c.status === 'Успешный звонок' && !isOperator(c)));
 
 
 
@@ -10876,7 +10951,7 @@ re2js/build/index.js:
 
           ? inAll.filter(c => c.status === 'Успешный звонок')
 
-          : inAll.filter(c => c.status === 'Успешный звонок' && isMashaLine(c));
+          : inAll.filter(c => c.status === 'Успешный звонок' && isOperator(c));
 
 
 
@@ -10942,11 +11017,13 @@ re2js/build/index.js:
 
         if (inboundMode !== 'all') return r.inAll > 0 || r.outAll > 0;
 
-        const maxD = allDates.filter(d => calls.some(c => c.date === d)).pop() || '';
-
         return !maxD || r.date <= maxD;
-
       });
+    }
+
+    function renderInboundDays() {
+      const { inboundMode, inboundHoursOnly } = STATE.filters;
+      const rows = inboundRows(STATE.data, inboundMode, inboundHoursOnly);
 
 
 
@@ -13264,6 +13341,7 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
     }
 
     function buildStaffDashboard(report, employee) {
+      if (employee.inbound) return buildInboundDashboard(report, employee);
       const { allDates, ref, leads, calls, visits, consents, fixes } = report;
       const activeDatesList = allDates.filter(d => calls.some(c => c.date === d && c.dept === 'ВМТП' && c.status !== 'Пропущенный звонок'));
       const { planDays, activeDays, remCalendarDays } = visitPlanPeriod(report, activeDatesList);
@@ -13386,6 +13464,10 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
       document.getElementById('reportVillage').setAttribute('href', '#village-personal');
       if (!pkg) {
         document.getElementById('tabContent').innerHTML = '<div class="section-card">За этот месяц нет личного отчёта сотрудника.</div>';
+        return;
+      }
+      if (pkg.profile.inbound) {
+        renderInboundPersonal(pkg);
         return;
       }
       const u = pkg.profile;
