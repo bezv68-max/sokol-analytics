@@ -1480,13 +1480,27 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   }
   #reportLogin form { display: grid; gap: 12px; }
   #reportLogin h2 { font-size: 24px; }
-  #reportLoginReports { min-width: 0; border: 1px solid #c9d4e3; border-radius: 8px; padding: 8px 12px; }
-  #reportLoginReports legend { padding: 0 4px; font-weight: 700; }
-  #reportLoginOptions { display: grid; gap: 8px; max-height: 160px; overflow: auto; }
-  #reportLoginOptions label { display: flex; align-items: flex-start; gap: 8px; overflow-wrap: anywhere; }
-  #reportLoginOptions input { width: auto; flex: none; margin-top: 3px; }
-  #reportLoginOptions small { display: block; color: var(--text-muted); font-weight: 400; }
+  #reportLoginReports { min-width: 0; border: 0; padding: 0; }
+  #reportLoginReports legend { width: 100%; margin-bottom: 8px; font-weight: 700; }
+  #reportLoginReports legend span { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px; }
+  #reportLoginSelectAll { border: 1px solid currentColor; border-radius: 8px; padding: 5px 10px; background: white; color: var(--primary); font: inherit; font-size: 13px; cursor: pointer; }
+  #reportLoginSelectAll:hover { background: var(--primary-soft); }
+  #reportLoginOptions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; max-height: 248px; overflow: auto; }
+  #reportLoginOptions label { position: relative; cursor: pointer; }
+  #reportLoginOptions input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: inherit; }
+  #reportLoginOptions span { display: grid; place-content: center; text-align: center; min-height: 56px; border: 1px solid #c9d4e3; border-radius: 8px; font-size: 14px; font-weight: 700; }
+  #reportLoginOptions small { color: var(--text-muted); font-size: 12px; font-weight: 500; }
+  #reportLoginOptions label:hover span { border-color: var(--primary); }
+  #reportLoginOptions :checked + span { background: var(--primary-soft); color: var(--primary-hover); border-color: var(--primary); }
+  #reportLoginOptions :checked + span::after { content: '✓'; position: absolute; right: 6px; top: 2px; font-size: 12px; }
+  #reportLoginOptions :focus-visible + span { outline: 2px solid #2966ca; outline-offset: -3px; }
+  @media (max-width: 415px) {
+    #reportLogin { padding: 18px; }
+    #reportLoginOptions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
   #reportLoginCatalogStatus { color: var(--text-muted); font-size: 13px; }
+  #reportLoginProgress { color: var(--text-muted); font-size: 13px; margin-bottom: 10px; }
+  #reportLoginProgress progress { display: block; width: 100%; height: 12px; margin-top: 4px; accent-color: var(--primary); }
   #reportLogin form > label { display: grid; gap: 6px; font-weight: 600; }
   #reportLogin form > label input { width: 100%; border: 1px solid #c9d4e3; border-radius: 8px; padding: 10px 12px; font: inherit; }
   #reportLoginMessage { font-size: 14px; }
@@ -1600,16 +1614,61 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   }
   .nav-caption { padding: 8px 8px 10px; font-weight: 700; font-size: 14px; color: #d0daec; }
   .nav-month { margin: 0 0 12px; }
-  .nav-month label { display: block; margin-bottom: 5px; font-weight: 700; font-size: 13px; color: #e0e7f5; }
-  .nav-month select {
-    width: 100%; min-height: 36px; padding: 5px 8px; border: 1px solid #9aadc6;
-    border-radius: 8px; background: #f5fafb; color: #203451; font: inherit; font-size: 14px;
+  #monthSummary {
+    display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px;
+    position: relative; padding: 8px 28px 8px 10px; width: 100%; font: inherit; text-align: left; cursor: pointer;
+    border: 1px solid #c9d4e3; border-radius: 9px; background: white; color: var(--navy);
+    font-size: 14px; line-height: 1.25;
   }
-  .nav-month select:focus-visible { outline: 2px solid #9fc2ff; outline-offset: 2px; }
+  #monthSummary:hover { background: #f0f5ff; }
+  #monthSummary:focus-visible { outline: 2px solid #79baff; outline-offset: 2px; }
+  #monthSummary span { grid-column: 1; color: var(--text-muted); font-size: 12px; }
+  #monthSummary b { grid-column: 1 / -1; }
+  #monthSummary strong { color: var(--primary); font-size: 13px; }
+  #monthSummary::after {
+    content: ''; position: absolute; right: 12px; width: 7px; height: 7px;
+    border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg);
+  }
+
+  #reportMonthTitle { margin-bottom: 6px; font-weight: 700; font-size: 13px; color: #e0e7f5; }
+  body:has(#monthPicker[open]) { overflow: hidden; }
+  #monthPicker {
+    width: min(940px, 94vw); max-width: none; max-height: 90dvh; margin: auto;
+    border: 0; border-radius: 18px; padding: 0; background: white; color: var(--navy);
+    box-shadow: 0 24px 80px #10213c40; overscroll-behavior: contain;
+  }
+  #monthPicker::backdrop { background: #10213c99; }
+  .month-panel { padding: clamp(14px, 3vw, 28px); }
+  .month-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .month-heading h2 { font-size: clamp(19px, 3vw, 24px); }
+  .month-heading button {
+    border: 0; background: #edf2f8; border-radius: 50%; width: 34px; height: 34px;
+    color: var(--navy); font-size: 24px; cursor: pointer;
+  }
+  .month-heading button:hover { background: var(--primary-soft); color: var(--primary); }
+  #reportMonth h3 { display: flex; align-items: center; gap: 12px; font-size: 18px; margin: 18px 0 10px; }
+  #reportMonth h3::after { content: ''; height: 1px; background: #dce4ef; flex: 1; }
+  .month-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+  .month-grid button {
+    display: grid; align-content: center; gap: 4px; min-height: 90px; padding: 8px 3px;
+    background: #f7f9fc; border: 1px solid #d5dfed; border-radius: 11px;
+    color: var(--navy); font: inherit; font-size: 15px; line-height: 1.25; cursor: pointer;
+  }
+  .month-grid span { color: var(--text-muted); font-size: 13px; }
+  .month-grid strong { font-size: 17px; }
+  .month-grid button:hover { border-color: var(--primary); }
+  .month-grid button[aria-pressed=true] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-hover); box-shadow: inset 0 0 0 1px var(--primary); }
+  #monthPicker button:focus-visible { outline: 2px solid #2966ca; outline-offset: 2px; }
+  @media (max-width: 800px) { .month-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (max-width: 540px) {
+    .month-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .month-grid button { font-size: 13px; min-height: 76px; gap: 2px; }
+    .month-grid span { font-size: 12px; }
+    .month-grid strong { font-size: 14px; }
+  }
   .nav-month small:not([hidden]) { display: block; margin-top: 6px; color: #e0e7f5; line-height: 1.3; }
-  .topbar-actions .nav-month { margin: 0; min-width: 160px; max-width: min(100%, 240px); }
-  .topbar-actions .nav-month:has(select:disabled) { display: none; }
-  .topbar-actions .nav-month :is(label, small:not([hidden])) { color: var(--text-muted); }
+  .topbar-actions .nav-month { margin: 0; width: min(100%, 240px); }
+  .topbar-actions .nav-month :is(#reportMonthTitle, small:not([hidden])) { color: var(--text-muted); }
   .direction-tabs, .sub-tabs { display: grid; gap: 4px; padding: 0; background: transparent; width: 100%; margin: 0; }
   .direction-tabs { border-bottom: 1px solid #45536a; padding-bottom: 12px; margin-bottom: 12px; }
   .nav-wrapper .dir-btn, .nav-wrapper .tab-btn {
@@ -2028,6 +2087,16 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 </head>
 
 <body>
+  <dialog id="monthPicker" aria-labelledby="monthPickerTitle">
+    <div class="month-panel">
+      <div class="month-heading">
+        <h2 id="monthPickerTitle">Выберите месяц</h2>
+        <button type="button" id="closeMonthPicker" aria-label="Закрыть">×</button>
+      </div>
+      <p>План визитов и процент выполнения</p>
+      <div id="reportMonth"></div>
+    </div>
+  </dialog>
   <svg class="frost-library" aria-hidden="true" focusable="false"><defs><g id="frost-fir"><path d="M0 0-10 16h5l-10 14h7l-12 15q18 5 39 0L8 30h6L5 16h5Z" fill="#32766f"/><path d="m0 0-8 14 5-2 3 2 3-4 3 2Zm-12 28 5-3 5 2 3-2 5 3-5-1-4 3Z" fill="#d5e9e4"/><path d="M-2 46h4v6h-4z" fill="#976b54"/><path d="M-7 21q6 6 15 2m-21 13q10 6 22 1" fill="none" stroke="#d5b779" stroke-width=".9"/><circle cx="-6" cy="22" r="1.7" fill="#ffd586"/><circle cx="6" cy="24" r="1.8" fill="#cf6371"/><circle cx="-10" cy="37" r="1.7" fill="#ce5360"/><circle cx="5" cy="39" r="1.6" fill="#ffdc8a"/></g><g id="frost-gift"><rect x="1" y="12" width="25" height="19" rx="2" fill="currentColor"/><path d="M0 10h27v6H0z" fill="currentColor"/><path d="M12 10h4v21h-4z" fill="#ffe3a1"/><path d="M14 10C-1 10 3-4 11 4l3 6q4-13 9-8 4 5-9 8Z" fill="none" stroke="#ffda80" stroke-width="2.4"/></g><g id="frost-house"><path d="M5 22h46v31H5z" fill="currentColor"/><path d="M36 4h7v14h-7z" fill="#ae7664"/><path d="M0 24 25 1l31 22-4 4L26 10 4 28Z" fill="#f4f4e9"/><path d="M11 31h11v12H11zm24 0h10v12H35z" fill="#ffce80"/><path d="M26 36h6v17h-6z" fill="#4c4451"/><path d="M16 31v12m24-12v12" stroke="#ac795a"/><path d="M4 52q14-4 23 0t25-1v4H4z" fill="#dfedf0"/></g><g id="frost-snowman"><ellipse cx="19" cy="38" rx="16" ry="14" fill="#e8f6f6"/><circle cx="19" cy="17" r="10" fill="#fff7e9"/><path d="m6 10 26-2-1-3-6 1-2-9-12 2 1 8-6 1Z" fill="#34435c"/><path d="m10 25 18-2-1 4-5 1 4 11-5 1-5-12-6 1Z" fill="#c64355"/><path d="m12 18-9 2 10 1Z" fill="#ed9a54"/><path d="m5 34-11-9m38 9 11-12" stroke="#926441" stroke-width="2"/><g fill="#304359"><circle cx="15" cy="16" r="1.4"/><circle cx="19" cy="33" r="1.7"/><circle cx="19" cy="40" r="1.7"/></g></g><g id="frost-lamp"><path d="M6 12h3v35h4v3H2v-3h4Z" fill="#344657"/><path d="M1 5 7-1l7 6-2 11H3Z" fill="#ffe3a3" stroke="#425361" stroke-width="2"/><path d="M7 6v9" stroke="#c99452"/></g><g id="frost-mail"><path d="M14 22h5v23h-5z" fill="#aa795a"/><path d="M1 22V10q0-9 8-9h16q7 0 7 10v11Z" fill="#c24c59"/><path d="M2 11Q2-1 10 2q6 1 6 9v10H2Z" fill="#9f354d"/><path d="M4 9h8" stroke="#f2d7b3" stroke-width="2"/><path d="M24 14V0h9v5h-7" fill="#edbb69"/><path d="M6 1q12-4 20 0" fill="none" stroke="#edfaf7" stroke-width="3"/></g><g id="frost-fox"><path d="M18 34Q-3 32 0 14q7 10 19 10 10 1 13 11Z" fill="#d1844e"/><path d="M0 14q1 9 5 12l4-4Z" fill="#fff0d9"/><path d="M18 37q-1-15 9-21l1-16 9 9 11-7-1 14-9 11 6 11Z" fill="#db9157"/><path d="m28 16 9 7 11-8-9 12-5 6Z" fill="#fff0da"/><circle cx="38" cy="23" r="1.6" fill="#382e36"/><path d="m29 28 11 2-1 4-12-3Z" fill="#a92e48"/></g><g id="frost-clock"><path d="M6 20h25v53H6z" fill="#9d655b"/><path d="M0 23 18 2l19 21Z" fill="#f0f3eb"/><circle cx="18" cy="32" r="9" fill="#ffe7b3"/><path d="M18 25v7l5 3" fill="none" stroke="#493f4d" stroke-width="2"/><path d="M14 52q4-8 8 0v21h-8Z" fill="#594755"/></g><g id="frost-car"><path d="m4 19 5-12q3-4 8-4h17l10 12 8 3v10H0V20Z" fill="#bc4153"/><path d="m12 14 4-8h9v8Zm16-8h6l7 8H28Z" fill="#c6e2e7"/><path d="M13 2h22" stroke="#f6f6ec" stroke-width="4"/><circle cx="10" cy="27" r="5" fill="#39465a"/><circle cx="41" cy="27" r="5" fill="#39465a"/><path d="M47 19h5" stroke="#ffe7a1" stroke-width="3"/></g><g id="frost-sign"><path d="M12 5h4v44h-4z" fill="#a87b54"/><path d="M0 4h27l7 6-7 6H0Z" fill="#b64454"/><path d="M26 21H2l-7 5 7 6h24Z" fill="#418984"/><path d="M1 4h25M2 21h22" stroke="#eaf6ee" stroke-width="2"/></g><g id="frost-pond"><path d="M0 7q8-6 31-4 11-5 32 0l9 4q-5 8-37 7T0 7Z" fill="#83c3cf"/><path d="m16 8 17-2m10 3 13-2" stroke="#e7f9f7" stroke-linecap="round"/></g><g id="frost-deer"><path d="m50 48-3 13-9 7m44-19-3 13-9 6m-15-20 2 12-5 8m25-19 5 11-4 8" fill="none" stroke="#975e46" stroke-width="4" stroke-linecap="round"/><path fill="#e6b88a" d="M82 40q12-13 13-7 1 6-10 13Z"/>
             <path fill="#bd825a" d="M26 25q5-4 12 1l12 12q9 3 23 0 15-2 16 8 2 11-12 13-10 0-19-5-12 3-17-9L30 34q-8 3-15-1-4-4 1-6Z"/>
             <path fill="#e8ba91" d="m36 30 10 10 9 3-8 2 1 5q-9-5-12-20Z"/>
@@ -2157,8 +2226,9 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       <form id="reportLoginForm">
         <h2 id="reportLoginTitle">Вход в аналитику</h2>
         <fieldset id="reportLoginReports">
-          <legend>Отчёты из облака</legend>
+          <legend><span>Отчёты из облака<button type="button" id="reportLoginSelectAll" hidden>Выбрать все</button></span></legend>
           <p id="reportLoginCatalogStatus" role="status"></p>
+          <div id="reportLoginProgress" hidden></div>
           <div id="reportLoginOptions"></div>
         </fieldset>
         <label>Имя и фамилия<input id="reportLoginName" name="username" autocomplete="username" required autofocus></label>
@@ -2200,8 +2270,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       <nav class="nav-wrapper" aria-label="Разделы отчёта">
         <div class="nav-caption">Разделы отчёта</div>
         <div class="nav-month">
-          <label for="reportMonth">Месяц отчёта</label>
-          <select id="reportMonth" aria-describedby="reportMonthNote" disabled></select>
+          <div id="reportMonthTitle">Месяц отчёта · Визиты</div>
+          <button type="button" id="monthSummary" aria-haspopup="dialog" aria-controls="monthPicker" aria-describedby="reportMonthTitle"></button>
           <small id="reportMonthNote" hidden>Для этого месяца доступны фактические данные. Месячный план, табель сотрудников и доработки указаны для основного месяца файла.</small>
         </div>
 
@@ -4450,6 +4520,41 @@ re2js/build/index.js:
         .replaceAll('"', '&quot;').replaceAll("'", '&#39;');
     }
 
+    function cleanConversion(visits, liquid, fixes) {
+      const cleanVis = Math.max(0, visits - fixes.filter(x => x.status === 'Визит').length);
+      const cleanLiq = Math.max(0, liquid - fixes.length);
+      return { cleanVis, cleanLiq, cleanPct: cleanLiq ? cleanVis / cleanLiq * 100 : 0 };
+    }
+
+    function combinedConversion(rows) {
+      return cleanConversion(rows.reduce((n, r) => n + r.cleanVis, 0),
+        rows.reduce((n, r) => n + r.cleanLiq, 0), []);
+    }
+
+    // Отбираем события независимо от наличия звонков. Ограничиваем вычеты по каждому МТП.
+    function conversionByStaff(report, include, start, end, wholeReport = !start) {
+      const buckets = new Map();
+      const bucket = row => {
+        if (!buckets.has(row.staff)) buckets.set(row.staff, { visits: 0, liquid: 0, fixes: [] });
+        return buckets.get(row.staff);
+      };
+      const inPeriod = row => !start || (row.date >= start && row.date <= end);
+      for (const x of report.leads) if (x.isLiquid && inPeriod(x) && include(x)) bucket(x).liquid++;
+      for (const x of report.visits) {
+        if (x.visitType !== 'Повторный визит' && inPeriod(x) && include(x)) bucket(x).visits++;
+      }
+      for (const x of report.fixes || []) {
+        if (!include(x)) continue;
+        if (wholeReport) bucket(x).fixes.push(x);
+        else bucket(x).unknown = true;
+      }
+      const result = new Map();
+      for (const [name, b] of buckets) {
+        result.set(name, { ...cleanConversion(b.visits, b.liquid, b.fixes), unknown: b.unknown });
+      }
+      return result;
+    }
+
     function pct(num, den) { return den > 0 ? ((num / den) * 100).toFixed(1) + '%' : '0.0%'; }
 
     function numFmt(n) { return Math.round(n).toLocaleString('ru-RU'); }
@@ -4480,6 +4585,14 @@ re2js/build/index.js:
 
     }
 
+    function monthlyVisitPlan(report) {
+      const { regionPlans, vmtp } = report.ref;
+      const regional = regionPlans.reduce((sum, row) => sum + row.visits, 0);
+      if (regional || !report.archiveNote) return regional;
+      // В «Архиве Сокол» план хранится на листе «Сотрудники», без разбивки по салонам.
+      return Object.values(vmtp).reduce((sum, employee) => sum + (employee.planVisits || 0), 0);
+    }
+
     // КЦ заканчивает работу 27 декабря. Календарь отчёта сохраняем полностью.
     function visitPlanPeriod(report, dates) {
       const planDays = report.activeYM.endsWith('-12') ? 27 : report.daysInMonth;
@@ -4491,6 +4604,69 @@ re2js/build/index.js:
         remCalendarDays: Math.max(0, planDays - lastDay)
       };
     }
+
+    // Единая выборка для дневных итогов и симулятора. Дата создания согласия
+    // может быть позднее последнего дня с выгруженными звонками ВМТП.
+    function outboundDayStats(report, group, staff = 'ALL', region = 'ALL') {
+      const { ref, allDates } = report;
+      const employees = Object.values(ref.vmtp).filter(emp =>
+        (group === 'ALL' || emp.sv === group) && (staff === 'ALL' || emp.name === staff));
+      const allowedStaff = new Set(employees.map(emp => emp.name));
+      const wholeDept = group === 'ALL' && staff === 'ALL';
+      const matches = row => region === 'ALL' || row.region.toLowerCase() === region.toLowerCase();
+      const assigned = row => allowedStaff.has(row.staff) && matches(row);
+      const calls = report.calls.filter(row => row.dept === 'ВМТП' && row.status !== 'Пропущенный звонок'
+        && (wholeDept || allowedStaff.has(row.staff)));
+      const leads = report.leads.filter(assigned);
+      const consents = report.consents.filter(assigned);
+      const visits = report.visits.filter(row => (allowedStaff.has(row.staff) || (wholeDept && row.isUnassigned)) && matches(row));
+      const fixes = (report.fixes || []).filter(assigned);
+      const empty = { cold: 0, liquid: 0, totalCalls: 0, answered: 0, consents: 0, visits: 0, deals: 0, shifts: 0 };
+      const byDate = new Map(allDates.map(date => [date, {
+        ...empty, date, weekday: new Date(date + 'T00:00:00').getDay(), shifts: ref.dayShifts[date] || 0
+      }]));
+      for (const call of calls) {
+        const day = byDate.get(call.date);
+        if (!day) continue;
+        day.totalCalls++;
+        if (call.sec >= 40) day.answered++;
+      }
+      for (const lead of leads) {
+        const day = byDate.get(lead.date);
+        if (!day) continue;
+        day.cold++;
+        if (lead.isLiquid) day.liquid++;
+      }
+      for (const consent of consents) {
+        const day = byDate.get(consent.date);
+        if (day) day.consents++;
+      }
+      for (const visit of visits) {
+        const day = byDate.get(visit.date);
+        if (!day) continue;
+        if (visit.visitType !== 'Повторный визит') day.visits++;
+        if (visit.status === 'Сделка') day.deals++;
+      }
+      const activeDayRows = Array.from(byDate.values()).filter(r => r.totalCalls > 0 ||
+        (report.archiveNote && (r.visits || r.deals || r.consents || r.cold)));
+      const dates = new Set(activeDayRows.map(row => row.date));
+      const active = row => dates.has(row.date);
+      const tot = { ...empty };
+      for (const day of activeDayRows) {
+        for (const field of Object.keys(empty)) tot[field] += day[field];
+      }
+      const cleanByStaff = conversionByStaff(report, assigned);
+      const { cleanVis, cleanLiq } = combinedConversion([...cleanByStaff.values()]);
+      const closedDates = outboundDates(report);
+      const { planDays, remCalendarDays } = visitPlanPeriod(report, closedDates);
+      const dealDaysLeft = report.daysInMonth - Number(closedDates.at(-1)?.slice(-2) || 0);
+      return {
+        employees, allowedStaff, activeDayRows, tot, cleanVis, cleanLiq, cleanByStaff, planDays, remCalendarDays, dealDaysLeft,
+        activeDays: dates.size || 1, leads: leads.filter(active), calls: calls.filter(active),
+        visits: visits.filter(active), consents: consents.filter(active), fixes
+      };
+    }
+
 
     // Поиск листа по точному имени (игнорирует лишние вкладки и пробелы)
 
@@ -4768,6 +4944,10 @@ re2js/build/index.js:
 
       const regionSet = new Set();
 
+      const referenceHeaders = (rows[0] || []).map(x => cleanStr(x).toLowerCase());
+      const stageCol = referenceHeaders.indexOf('статусы');
+      const stageIndex = stageCol < 0 ? 6 : stageCol;
+      const employeeStatusCol = referenceHeaders.indexOf('статус сотрудника');
       const tabelMap = {};
 
       const staffPlanMap = {};
@@ -4794,11 +4974,11 @@ re2js/build/index.js:
 
 
 
-        // G:H (6:7) — Ликвидность стадий
+        // Ликвидность указана справа от стадии.
 
-        const stName = cleanStr(cell(r, 6));
+        const stName = cleanStr(cell(r, stageIndex));
 
-        if (stName) ref.stageMap[stName] = cleanStr(cell(r, 7));
+        if (stName) ref.stageMap[stName] = cleanStr(cell(r, stageIndex + 1));
 
 
 
@@ -4874,7 +5054,7 @@ re2js/build/index.js:
 
         if (role === 'ВМТП') {
 
-          const empStatus = cleanStr(cell(r, 6)) || 'Штатный';
+          const empStatus = (employeeStatusCol >= 0 ? cleanStr(cell(r, employeeStatusCol)) : '') || 'Штатный';
 
           ref.vmtp[name] = {
 
@@ -5118,33 +5298,24 @@ re2js/build/index.js:
 
 
 
-      // 5. Доработка лидов: H(7)=Регион, I(8)=Статус, L(11)=МТП
-
+      // В разных шаблонах меняются местами салон, комментарий и статус.
       const fixes = [];
-
       const fixRows = getSheetRows(wb, 'Доработка лидов') || [];
-
-      for (let i = 1; i < fixRows.length; i++) {
-
-        const r = fixRows[i];
-
-        const staff = cleanStr(cell(r, 11));
-
+      const headers = (fixRows[0] || []).map(x => cleanStr(x).toLowerCase());
+      const column = (name, fallback) => headers.includes(name) ? headers.indexOf(name) : fallback;
+      // Как в Отчёт!AS, все доработки относятся к отчёту целиком. Столбец A не используется.
+      const salonCol = column('салон', 7);
+      const statusCol = column('статус', 8);
+      const mtpCol = column('мтп', 11);
+      for (const row of fixRows.slice(1)) {
+        const staff = cleanStr(cell(row, mtpCol));
         if (!ref.vmtp[staff]) continue;
-
         fixes.push({
-
           staff,
-
-          region: normRegion(cell(r, 7)),
-
-          status: cleanStr(cell(r, 8))
-
+          region: normRegion(cell(row, salonCol)),
+          status: cleanStr(cell(row, statusCol))
         });
-
       }
-
-
 
       const sortedMonths = Object.entries(monthCounts).sort((a, b) => b[1] - a[1]);
 
@@ -5186,14 +5357,14 @@ re2js/build/index.js:
           activeYM: month,
           daysInMonth,
           allDates: Array.from({ length: daysInMonth }, (_, day) => `${month}-${String(day + 1).padStart(2, '0')}`),
-          leads: [], calls: [], visits: [], consents: [], salonConsents: [],
+          leads: [], calls: [], visits: [], consents: [], salonConsents: [], fixes: month === activeYM ? fixes : [],
           ...tables
         };
       };
       const primary = makePeriod(activeYM, monthData.get(activeYM));
       monthData.delete(activeYM);
       const otherMonths = Array.from(monthData, ([month, tables]) => makePeriod(month, tables));
-      return { fileName, ref, fixes, ...primary, otherMonths };
+      return { fileName, ref, ...primary, otherMonths };
     }
 
 
@@ -5263,7 +5434,7 @@ re2js/build/index.js:
         const list = row[3] === 'Салон' ? report.salonConsents : report.consents;
         list.push({...entry, service: row[4]});
       });
-      events('Доработки', (report, entry, row) => report.fixes.push({...entry, status: row[3]}));
+      events('Доработки', (report, entry, row) => report.fixes.push({staff: entry.staff, region: entry.region, status: row[3]}));
       const reports = [...months.values()];
       if (reports.some(r => !Object.keys(r.ref.vmtp).length || !r.calls.length)) invalid('Архив Сокол');
       return reports.sort((a, b) => b.activeYM.localeCompare(a.activeYM));
@@ -5355,7 +5526,9 @@ re2js/build/index.js:
     const loginMessage = document.getElementById('reportLoginMessage');
     const loginReports = document.getElementById('reportLoginReports');
     const loginCatalogStatus = document.getElementById('reportLoginCatalogStatus');
+    const loginProgress = document.getElementById('reportLoginProgress');
     const loginReportOptions = document.getElementById('reportLoginOptions');
+    const loginSelectAll = document.getElementById('reportLoginSelectAll');
     let loginCatalogRequest = 0;
     let loginCatalog = [];
 
@@ -5387,6 +5560,54 @@ re2js/build/index.js:
       loginMessage.textContent = message;
     }
 
+    function showLoginProgress(message) {
+      const label = document.createElement('label');
+      const caption = document.createElement('span');
+      caption.setAttribute('role', 'status');
+      caption.textContent = message;
+      const bar = document.createElement('progress');
+      label.append(caption, bar);
+      loginProgress.replaceChildren(label);
+      loginProgress.hidden = false;
+      return { caption, bar };
+    }
+
+    async function loadSelectedReports(selected) {
+      const total = selected.length;
+      const { caption, bar } = showLoginProgress('Загружаю отчёт за ' + formatMonthHeader(selected[0].month).toLowerCase() + '…');
+      let completed = 0;
+      function updateProgress() {
+        if (total === 1) return;
+        bar.max = total;
+        bar.value = completed;
+        caption.textContent = `Загружено отчётов: ${completed} из ${total} · ${Math.floor(completed * 100 / total)}%`;
+      }
+      updateProgress();
+      try {
+        return await Promise.all(selected.map(async item => {
+          const report = await readCloudReport(item.id);
+          if (report) {
+            completed++;
+            updateProgress();
+          }
+          return report;
+        }));
+      } finally {
+        loginProgress.hidden = true;
+      }
+    }
+
+    function updateMonthButton() {
+      loginSelectAll.textContent = loginReportOptions.querySelector('input:not(:checked)') ? 'Выбрать все' : 'Снять выбор';
+    }
+
+    loginReportOptions.addEventListener('change', updateMonthButton);
+    loginSelectAll.addEventListener('click', () => {
+      const select = !!loginReportOptions.querySelector('input:not(:checked)');
+      for (const checkbox of loginReportOptions.querySelectorAll('input')) checkbox.checked = select;
+      updateMonthButton();
+    });
+
     async function showReportLogin(forUpload = false) {
       if (excelReading || loginDialog.open || STATE.staffEmployees || (!forUpload && STATE.data)) return;
       loginDialog.dataset.action = forUpload ? 'upload' : 'open';
@@ -5395,8 +5616,9 @@ re2js/build/index.js:
       loginForm.reset();
       if (!forUpload) loginCatalog = [];
       loginReportOptions.replaceChildren();
+      loginSelectAll.hidden = true;
       loginSubmit.disabled = true;
-      loginCatalogStatus.textContent = 'Загружаю список отчётов…';
+      loginCatalogStatus.textContent = '';
       setLoginMessage('');
       document.getElementById('uploadError').style.display = 'none';
       loginDialog.showModal();
@@ -5405,6 +5627,7 @@ re2js/build/index.js:
         loginSubmit.disabled = false;
         return;
       }
+      showLoginProgress('Загружаю список отчётов…');
       try {
         const { reports, legacyOnly } = await getCloudReportCatalog();
         if (!loginDialog.open || request !== loginCatalogRequest) return;
@@ -5419,20 +5642,23 @@ re2js/build/index.js:
           checkbox.value = id;
           checkbox.checked = index === 0;
           const description = document.createElement('span');
-          description.textContent = formatMonthHeader(month);
-          if (fileName) {
-            const file = document.createElement('small');
-            file.textContent = fileName;
-            description.append(file);
-          }
+          const [name, year] = formatMonthHeader(month).split(' ');
+          const yearLabel = document.createElement('small');
+          yearLabel.textContent = year;
+          description.append(name, yearLabel);
+          if (fileName) label.title = fileName;
           label.append(checkbox, description);
           return label;
         }));
+        loginSelectAll.hidden = reports.length < 2;
+        updateMonthButton();
         loginSubmit.disabled = !reports.length;
       } catch (error) {
         if (loginDialog.open && request === loginCatalogRequest) {
           loginCatalogStatus.textContent = cloudReportError(error);
         }
+      } finally {
+        if (request === loginCatalogRequest) loginProgress.hidden = true;
       }
     }
 
@@ -5488,8 +5714,8 @@ re2js/build/index.js:
           return;
         }
 
-        setLoginMessage('Загружаю выбранные отчёты из облака…');
-        const reports = await Promise.all(selected.map(item => readCloudReport(item.id)));
+        setLoginMessage('');
+        const reports = await loadSelectedReports(selected);
         if (reports.some((report, index) => report?.activeYM !== selected[index].month)) {
           setLoginMessage('Список отчётов изменился. Откройте окно входа заново.', true);
           return;
@@ -5521,11 +5747,12 @@ re2js/build/index.js:
         } else {
           document.getElementById('saveCloudReportBtn').classList.add('hidden');
           initReportMonthFilter(reports, false, reports.find(report => STATE.staffEmployees.has(report.activeYM)).activeYM);
-          document.getElementById('fileStatus').before(reportMonthSelect.closest('.nav-month'));
+          document.getElementById('fileStatus').before(monthSummary.closest('.nav-month'));
           renderStaffReportMonth();
         }
         loginDialog.close();
-        document.getElementById(role === 'manager' ? 'openReportBtn' : 'reportMonth').focus();
+        const focusTarget = role === 'manager' ? document.getElementById('openReportBtn') : monthSummary;
+        focusTarget.focus();
       } catch (error) {
         console.error(error);
         setLoginMessage(cloudReportError(error), true);
@@ -5866,6 +6093,15 @@ re2js/build/index.js:
           (id !== 'latest' && report.activeYM !== id) ||
           !['allDates', 'leads', 'calls', 'visits', 'consents', 'salonConsents', 'fixes'].every(key => Array.isArray(report[key]))) {
         throw new Error('Invalid cloud report data');
+      }
+      // В предыдущей версии часть доработок одного файла сохранялась в соседних месяцах.
+      if (!report.archiveNote && !report.workbookMonth && Array.isArray(report.otherMonths)) {
+        for (const period of report.otherMonths) {
+          if (Array.isArray(period.fixes)) {
+            report.fixes.push(...period.fixes);
+            period.fixes = [];
+          }
+        }
       }
       return { ...report, fileName: saved.fileName, savedAt: saved.savedAt.toDate() };
     }
@@ -6683,7 +6919,9 @@ re2js/build/index.js:
 
     });
 
-    const reportMonthSelect = document.getElementById('reportMonth');
+    const reportMonths = document.getElementById('reportMonth');
+    const monthPicker = document.getElementById('monthPicker');
+    const monthSummary = document.getElementById('monthSummary');
     const reportMonthNote = document.getElementById('reportMonthNote');
     const defaultMonthNote = reportMonthNote.textContent;
 
@@ -6691,6 +6929,41 @@ re2js/build/index.js:
       document.getElementById('uploadScreen').classList.add('hidden');
       document.getElementById('reportLogout').classList.remove('hidden');
       document.getElementById('fileStatus').textContent = report.savedAt ? report.fileName + ' · ' + cloudDateFormat.format(report.savedAt) : report.fileName;
+    }
+
+    function monthVisitProgress(report) {
+      const { ref, visits } = report;
+      const employee = STATE.staffEmployees?.get(report.activeYM);
+      if (STATE.staffEmployees && !employee) return { message: 'Нет данных' };
+      if (employee?.inbound) return { message: 'Нет плана' };
+      const plan = employee ? employee.planVisits : monthlyVisitPlan(report);
+      const dates = employee ? null : new Set(outboundDates(report));
+      const staff = employee ? null : new Set(Object.values(ref.vmtp).map(emp => emp.name));
+      let actual = 0;
+      for (const visit of visits) {
+        if (visit.visitType === 'Повторный визит') continue;
+        if (employee ? visit.staff === employee.name : dates.has(visit.date) && (visit.isUnassigned || staff.has(visit.staff))) actual++;
+      }
+      return { plan, actual };
+    }
+
+    function makeMonthTile(month) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.value = month;
+      const title = document.createElement('b');
+      title.textContent = formatMonthHeader(month).split(' ')[0];
+      const detail = document.createElement('span');
+      const { plan, actual, message } = monthVisitProgress(STATE.reports.get(month));
+      detail.textContent = message || (plan ? 'План ' + numFmt(plan) : 'Нет плана');
+      button.append(title, detail);
+      if (!message) {
+        const progress = document.createElement('strong');
+        progress.textContent = plan ? pct(actual, plan) : 'Факт ' + numFmt(actual);
+        button.title = 'Визиты: ' + numFmt(actual) + (plan ? ' из ' + numFmt(plan) : '');
+        button.append(progress);
+      }
+      return button;
     }
 
     function initReportMonthFilter(reports, includeWorkbookMonths = false, firstMonth = reports[0].activeYM) {
@@ -6707,8 +6980,22 @@ re2js/build/index.js:
         }
       }
       const months = [...STATE.reports.keys()].sort().reverse();
-      reportMonthSelect.replaceChildren(...months.map(month => new Option(formatMonthHeader(month), month)));
-      reportMonthSelect.disabled = months.length < 2;
+      reportMonths.replaceChildren();
+      const grids = new Map();
+      for (const month of months) {
+        const year = month.slice(0, 4);
+        if (!grids.has(year)) {
+          const heading = document.createElement('h3');
+          heading.textContent = year;
+          const grid = document.createElement('div');
+          grid.className = 'month-grid';
+          grid.setAttribute('role', 'group');
+          grid.setAttribute('aria-label', year);
+          reportMonths.append(heading, grid);
+          grids.set(year, grid);
+        }
+        grids.get(year).append(makeMonthTile(month));
+      }
       applyReportMonth(STATE.reports.get(firstMonth));
     }
 
@@ -6719,7 +7006,11 @@ re2js/build/index.js:
         winterFlight?.refreshSkins();
         syncDeerEntry(error);
       });
-      reportMonthSelect.value = report.activeYM;
+      for (const tile of reportMonths.querySelectorAll('button')) tile.setAttribute('aria-pressed', String(tile.value === report.activeYM));
+      const current = reportMonths.querySelector('[aria-pressed="true"]');
+      monthSummary.replaceChildren(...Array.from(current.children, element => element.cloneNode(true)));
+      monthSummary.querySelector('b').textContent = formatMonthHeader(report.activeYM);
+      monthSummary.title = current.title;
       reportMonthNote.textContent = report.archiveNote || defaultMonthNote;
       reportMonthNote.hidden = !report.workbookMonth && !report.archiveNote;
       showReportFile(report);
@@ -6738,9 +7029,20 @@ re2js/build/index.js:
       renderStaffPersonalDashboard();
     }
 
-    reportMonthSelect.addEventListener('change', () => {
-      const report = STATE.reports.get(reportMonthSelect.value);
-      if (!report || report === STATE.data) return;
+    monthSummary.addEventListener('click', () => {
+      monthPicker.showModal();
+      reportMonths.querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
+    });
+    document.getElementById('closeMonthPicker').addEventListener('click', () => monthPicker.close());
+    monthPicker.addEventListener('click', event => {
+      if (event.target === monthPicker) monthPicker.close();
+    });
+
+    reportMonths.addEventListener('click', event => {
+      const report = STATE.reports.get(event.target.closest('button')?.value);
+      if (!report) return;
+      monthPicker.close();
+      if (report === STATE.data) return;
       applyReportMonth(report);
       if (STATE.staffEmployees) renderStaffReportMonth();
       else renderCurrentTab();
@@ -6784,7 +7086,7 @@ re2js/build/index.js:
     function renderCurrentTab() {
       document.getElementById('reportVillage').setAttribute('href', '#village-' + STATE.tab);
       const title = document.getElementById('reportTitle');
-      document.querySelectorAll('.nav-wrapper button').forEach(button => {
+      document.querySelectorAll('.nav-wrapper :is(.dir-btn, .tab-btn)').forEach(button => {
         const isActive = button.classList.contains('active');
         button.setAttribute('aria-pressed', String(isActive));
         if (button.dataset.tab === STATE.tab) title.textContent = button.textContent.trim();
@@ -6846,7 +7148,7 @@ re2js/build/index.js:
 
     function renderOutboundDays() {
 
-      const { allDates, ref, leads, calls, visits, consents, fixes } = STATE.data;
+      const { ref } = STATE.data;
 
       let { group, region, staff } = STATE.filters;
 
@@ -6864,71 +7166,8 @@ re2js/build/index.js:
 
       }
 
-      const allowedStaff = getFilteredVmtpSet();
-
-
-
-      const matchReg = (r) => region === 'ALL' || r.toLowerCase() === region.toLowerCase();
-
-
-
-      const dayRows = allDates.map(d => {
-
-        const dLeads = leads.filter(x => x.date === d && allowedStaff.has(x.staff) && matchReg(x.region));
-
-        const cold = dLeads.length;
-
-        const liquid = dLeads.filter(x => x.isLiquid).length;
-
-
-
-        // УТ_Звонки: N == ВМТП, G != Пропущенный звонок (привязки к региону нет)
-
-        const dCalls = calls.filter(x => x.date === d && x.dept === 'ВМТП' && x.status !== 'Пропущенный звонок' && (staff === 'ALL' && group === 'ALL' ? true : allowedStaff.has(x.staff)));
-
-        const totalCalls = dCalls.length;
-
-        const answered = dCalls.filter(x => x.sec >= 40).length;
-
-
-
-        const dConsents = consents.filter(x => x.date === d && allowedStaff.has(x.staff) && matchReg(x.region)).length;
-
-        const dVisitsAll = visits.filter(x => x.date === d && ((group === 'ALL' && staff === 'ALL' && x.isUnassigned) || allowedStaff.has(x.staff)) && matchReg(x.region));
-
-        const dVisits = dVisitsAll.filter(x => x.visitType !== 'Повторный визит').length;
-
-        const dDeals = dVisitsAll.filter(x => x.status === 'Сделка').length;
-
-        const shifts = ref.dayShifts[d] || 0;
-
-
-
-        const [year, month, day] = d.split('-').map(Number);
-        const weekday = new Date(year, month - 1, day).getDay();
-
-        return { date: d, weekday, cold, liquid, totalCalls, answered, consents: dConsents, visits: dVisits, deals: dDeals, shifts };
-
-      });
-
-
-
-      const activeDayRows = dayRows.filter(r => r.totalCalls > 0 ||
-        (STATE.data.archiveNote && (r.visits || r.deals || r.consents || r.cold)));
-
-
-
-      const tot = activeDayRows.reduce((a, b) => ({
-
-        cold: a.cold + b.cold, liquid: a.liquid + b.liquid, totalCalls: a.totalCalls + b.totalCalls,
-
-        answered: a.answered + b.answered, consents: a.consents + b.consents,
-
-        visits: a.visits + b.visits, deals: a.deals + b.deals, shifts: a.shifts + b.shifts
-
-      }), { cold: 0, liquid: 0, totalCalls: 0, answered: 0, consents: 0, visits: 0, deals: 0, shifts: 0 });
-
-
+      const { allowedStaff, activeDayRows, tot, cleanVis, cleanLiq, planDays, activeDays, remCalendarDays } =
+        outboundDayStats(STATE.data, group, staff, region);
 
       // Расчёт плана и прогноза по визитам
 
@@ -6942,7 +7181,7 @@ re2js/build/index.js:
 
       } else if (group === 'ALL' && staff === 'ALL') {
 
-        planVisits = ref.regionPlans.reduce((s, x) => s + x.visits, 0);
+        planVisits = monthlyVisitPlan(STATE.data);
 
       } else {
 
@@ -6952,14 +7191,9 @@ re2js/build/index.js:
 
 
 
-      const closedDatesSet = new Set(outboundDates(STATE.data));
-
-      const workedDates = dayRows.filter(x => closedDatesSet.has(x.date) && (x.totalCalls > 0 || x.visits > 0 || x.cold > 0)).map(x => x.date);
-      const { planDays, activeDays } = visitPlanPeriod(STATE.data, workedDates);
-
       const planPct = planVisits > 0 ? (tot.visits / planVisits) * 100 : 0;
 
-      const forecastVisits = (tot.visits / activeDays) * planDays;
+      const forecastVisits = tot.visits + (tot.visits / activeDays) * remCalendarDays;
 
       const forecastPct = planVisits > 0 ? (forecastVisits / planVisits) * 100 : 0;
 
@@ -7135,11 +7369,11 @@ re2js/build/index.js:
 
             <div class="kpi-title">Выполнение плана (Визиты)</div>
 
-            <div class="kpi-value">${numFmt(tot.visits)} <span style="font-size:15px;color:var(--text-muted);font-weight:500">/ ${numFmt(planVisits)}</span></div>
+            <div class="kpi-value">${numFmt(tot.visits)} <span style="font-size:15px;color:var(--text-muted);font-weight:500">${planVisits ? '/ ' + numFmt(planVisits) : 'Нет плана'}</span></div>
 
-            <div class="progress-bar"><div class="progress-fill" style="width:${Math.min(planPct, 100)}%"></div></div>
+            <div class="progress-bar" ${planVisits ? '' : 'hidden'}><div class="progress-fill" style="width:${Math.min(planPct, 100)}%"></div></div>
 
-            <div class="kpi-sub"><span>Выполнено: <b>${planPct.toFixed(1)}%</b></span><span>Отработано дней: ${activeDays} из ${planDays}</span></div>
+            <div class="kpi-sub"><span>Выполнено: <b>${planVisits ? pct(tot.visits, planVisits) : '—'}</b></span><span>Отработано дней: ${activeDays} из ${planDays}</span></div>
 
           </div>
 
@@ -7149,7 +7383,7 @@ re2js/build/index.js:
 
               <div class="kpi-title">Прогноз выполнения плана</div>
 
-              <div class="kpi-value" style="color:${forecastPct >= 100 ? 'var(--success)' : 'var(--primary)'}">${forecastPct.toFixed(1)}%</div>
+              <div class="kpi-value" style="color:${forecastPct >= 100 ? 'var(--success)' : 'var(--primary)'}">${planVisits ? forecastPct.toFixed(1) + '%' : '—'}</div>
 
               <div class="kpi-sub"><span>Ожидается: <b>${numFmt(forecastVisits)} виз.</b></span></div>
 
@@ -7189,12 +7423,7 @@ re2js/build/index.js:
 
             <div class="kpi-value">${numFmt(tot.cold)} <span style="font-size:15px;color:var(--success)">(${numFmt(tot.liquid)} ликв.)</span></div>
 
-            <div class="kpi-sub"><span>Конверсия в ликвид: <b>${pct(tot.liquid, tot.cold)}</b></span><span>Ликв. в визит (чист.): <b>${(() => {
-              const fFixes = (fixes || []).filter(x => allowedStaff.has(x.staff) && matchReg(x.region));
-              const cleanVis = Math.max(0, tot.visits - fFixes.filter(x => x.status === 'Визит').length);
-              const cleanLiq = Math.max(0, tot.liquid - fFixes.length);
-              return pct(cleanVis, cleanLiq);
-            })()}</b></span></div>
+            <div class="kpi-sub"><span>Конверсия в ликвид: <b>${pct(tot.liquid, tot.cold)}</b></span><span>Ликв. в визит (чист.): <b title="За весь месяц, включая дни без звонков. Только визиты сотрудников. После вычета доработок — ${cleanVis} визитов из ${cleanLiq} ликвидных">${pct(cleanVis, cleanLiq)}</b></span></div>
 
           </div>
 
@@ -8266,16 +8495,7 @@ re2js/build/index.js:
 
 
         const eFixes = fixes.filter(x => x.staff === emp.name);
-
-        const fixLiq = eFixes.length;
-
-        const fixVis = eFixes.filter(x => x.status === 'Визит').length;
-
-        const cleanVis = eVisits - fixVis;
-
-        const cleanLiq = liquid - fixLiq;
-
-        const cleanNum = cleanLiq > 0 ? (cleanVis / cleanLiq) * 100 : 0;
+        const { cleanPct: cleanNum } = cleanConversion(eVisits, liquid, eFixes);
 
 
 
@@ -9754,12 +9974,7 @@ re2js/build/index.js:
 
 
         const eFixes = fixes.filter(x => x.staff === emp.name);
-
-        const cleanVis = eVisits - eFixes.filter(x => x.status === 'Визит').length;
-
-        const cleanLiq = liquid - eFixes.length;
-
-        const cleanPct = cleanLiq > 0 ? (cleanVis / cleanLiq) * 100 : 0;
+        const { cleanVis, cleanLiq, cleanPct } = cleanConversion(eVisits, liquid, eFixes);
 
 
 
@@ -9811,7 +10026,7 @@ re2js/build/index.js:
 
       const avgDoezd = regActive.reduce((s, m) => s + m.doezdPct, 0) / cnt;
 
-      const avgClean = regActive.reduce((s, m) => s + m.cleanPct, 0) / cnt;
+      const avgClean = combinedConversion(regActive).cleanPct;
 
 
 
@@ -9899,7 +10114,7 @@ re2js/build/index.js:
 
           issues.push({ tag: 'Конверсия', cls: 'badge-amber' });
 
-          tips.push(`Низкая чистая конверсия из ликвидных лидов (${m.cleanPct.toFixed(1)}% при средних ${avgClean.toFixed(1)}%)`);
+          tips.push(`Низкая чистая конверсия из ликвидных лидов (${m.cleanPct.toFixed(1)}% при средних ${regActive.length ? avgClean.toFixed(1) + "%" : "—"})`);
 
         }
 
@@ -10271,7 +10486,7 @@ re2js/build/index.js:
 
             <span>Доезд <b>${avgDoezd.toFixed(1)}%</b></span>
 
-            <span>Чист. конв. <b>${avgClean.toFixed(1)}%</b></span>
+            <span>Чист. конв. <b>${regActive.length ? avgClean.toFixed(1) + "%" : "—"}</b></span>
 
           </div>
 
@@ -12427,121 +12642,122 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
 
 
 
-    // Диспетчер отображения активной вкладки
-
-    function getPlanBaseMetrics() {
-      const { allDates, ref, leads, calls, visits, consents, fixes } = STATE.data;
-      const { group } = STATE.filters;
-      const activeDatesList = outboundDates(STATE.data);
-      const { activeDays } = visitPlanPeriod(STATE.data, activeDatesList);
-      const allEmps = Object.values(ref.vmtp).filter(e => group === 'ALL' || e.sv === group);
-      const empSet = new Set(allEmps.map(e => e.name));
-
-      const fLeads = leads.filter(x => empSet.has(x.staff));
-      const fCalls = (typeof filterCallsList === 'function' ? filterCallsList : (arr => arr))(calls.filter(c => empSet.has(c.staff) && c.status !== 'Пропущенный звонок'), true);
-      const fCons = consents.filter(x => empSet.has(x.staff));
-      const fVis = visits.filter(x => empSet.has(x.staff) && x.visitType !== 'Повторный визит');
-      const fFixes = fixes.filter(x => empSet.has(x.staff));
-
-      const totCold = fLeads.length;
-      const totLiq = fLeads.filter(x => x.isLiquid).length;
-      const totAns = fCalls.filter(x => x.sec >= 40).length;
-      const totCons = fCons.length;
-      const cleanLiq = Math.max(1, totLiq - fFixes.length);
-      const cleanVis = Math.max(0, fVis.length - fFixes.filter(x => x.status === 'Визит').length);
-
-      return {
-        group,
-        baseColdDay: Math.round(totCold / activeDays),
-        baseAnsDay: Math.round(totAns / activeDays),
-        baseConsDay: Number((totCons / activeDays).toFixed(1)),
-        baseCleanPct: Number(((cleanVis / cleanLiq) * 100).toFixed(1)),
-        ansPerCold: totCold > 0 ? (totAns / totCold) : 1.7,
-        consPerAns: totAns > 0 ? (totCons / totAns) : 0.066,
-        doezdRate: totCons > 0 ? (fVis.length / totCons) : 0.52,
-        liqShare: totCold > 0 ? (cleanLiq / totCold) : 0.65
-      };
+    function newPlanSim(group, linked = true) {
+      return { group, linked, coldDelta: 0, ansDelta: 0, consDelta: 0, cleanPp: 0 };
     }
 
-    function ensurePlanSimState() {
-      const b = getPlanBaseMetrics();
-      if (!STATE.planSim || STATE.planSim.group !== b.group || STATE.planSim.coldVal === undefined) {
-        STATE.planSim = {
-          group: b.group,
-          coldVal: b.baseColdDay,
-          ansVal: b.baseAnsDay,
-          consVal: b.baseConsDay,
-          cleanVal: b.baseCleanPct
-        };
+    // Любой объём можно задать как цель. Сохраняем пропорции текущего
+    // сценария без промежуточного округления, в том числе после свободной настройки.
+    function setPlanValue(sim, key, value) {
+      const base = STATE._planBase;
+      if (!sim.linked) {
+        sim[key] = value;
+        return;
       }
-      return b;
+      if (sim.source !== key) {
+        sim.source = key;
+        sim.start = {};
+        for (const field of Object.keys(base)) sim.start[field] = base[field] + sim[field];
+      }
+      sim[key] = value;
+      if (sim.start[key] <= 0) return;
+
+      const ratio = (base[key] + value) / sim.start[key];
+      // При изменении конверсии лиды фиксированы. Для нового числа визитов
+      // сохраняем доезжаемость и долю согласий среди отвеченных.
+      const volumes = key === 'cleanPp'
+        ? ['ansDelta', 'consDelta']
+        : ['coldDelta', 'ansDelta', 'consDelta'];
+      for (const field of volumes) {
+        if (field === key) continue;
+        const delta = sim.start[field] * ratio - base[field];
+        sim[field] = Math.abs(delta) < 1e-9 ? 0 : delta;
+      }
     }
 
-    function updatePlanSim(key, val) {
-      if (!STATE.planSim || STATE.planSim.coldDelta === undefined) {
-        STATE.planSim = { coldDelta: 0, consDelta: 0, cleanPp: 0, ansDelta: 0 };
-      }
-      const v = Number(val) || 0;
-      const base = STATE._planBase || { cold: 393, cons: 47, ans: 675 };
-      const ratioAnsPerCold = base.cold > 0 ? (base.ans / base.cold) : 1.7;
-      const ratioConsPerAns = base.ans > 0 ? (base.cons / base.ans) : 0.07;
+    function updatePlanSim(key, input) {
+      const sim = STATE.planSim;
+      sim.preset = null;
+      setPlanValue(sim, key, input.valueAsNumber);
+      renderOutboundPlanning(input);
+    }
 
-      if (key === 'coldDelta') {
-        STATE.planSim.coldDelta = v;
-        STATE.planSim.ansDelta = Math.round(v * ratioAnsPerCold);
-        STATE.planSim.consDelta = Math.round(STATE.planSim.ansDelta * ratioConsPerAns);
-      } else if (key === 'ansDelta') {
-        STATE.planSim.ansDelta = v;
-        STATE.planSim.coldDelta = ratioAnsPerCold > 0 ? Math.round(v / ratioAnsPerCold) : 0;
-        STATE.planSim.consDelta = Math.round(v * ratioConsPerAns);
-      } else {
-        STATE.planSim[key] = v;
+    function togglePlanMode() {
+      const sim = STATE.planSim;
+      sim.linked = !sim.linked;
+      sim.source = null;
+      renderOutboundPlanning();
+      document.getElementById('planMode').focus({ preventScroll: true });
+    }
+
+    function applyPlanPreset(cold = 0, clean = 0) {
+      const sim = newPlanSim(STATE.filters.group, STATE.planSim.linked);
+      if (cold) {
+        setPlanValue(sim, 'coldDelta', cold);
+        setPlanValue(sim, 'cleanPp', Math.min(clean, 100 - STATE._planBase.cleanPp));
+        sim.preset = cold;
       }
+      STATE.planSim = sim;
       renderOutboundPlanning();
     }
 
-    function applyPlanPreset(coldDelta, consDelta, cleanPp, ansDelta) {
-      STATE.planSim = { coldDelta: 0, consDelta: 0, cleanPp: 0, ansDelta: 0 };
-      if (coldDelta) updatePlanSim('coldDelta', coldDelta);
-      if (ansDelta) updatePlanSim('ansDelta', ansDelta);
-      if (consDelta) STATE.planSim.consDelta = consDelta;
-      STATE.planSim.cleanPp = cleanPp || 0;
-      renderOutboundPlanning();
+    function planRange(key, label, min, max, step) {
+      const base = STATE._planBase[key];
+      const value = STATE.planSim[key];
+      const percent = key === 'cleanPp';
+      const format = n => percent ? n.toFixed(1) + '%' : Math.round(n);
+      min = Math.min(min, value);
+      max = Math.max(max, value);
+      return `
+        <input type="range" aria-label="${label}" min="${min}" max="${max}" step="${step}" value="${value}" oninput="updatePlanSim('${key}', this)" style="width:100%;accent-color:#be123c;cursor:pointer;">
+        <div style="display:flex;justify-content:space-between;font-size:10.5px;color:#94a3b8;margin-top:2px;">
+          <span>${format(base + min)}</span>
+          <span>База: ${percent ? format(base) : (key === 'consDelta' ? base.toFixed(1) : Math.round(base)) + '/дн.'}</span>
+          <span>${format(base + max)}</span>
+        </div>`;
     }
 
-    function renderOutboundPlanning() {
-      const { allDates, ref, leads, calls, visits, consents, fixes } = STATE.data;
+    function renderOutboundPlanning(activeInput) {
+      const { ref, daysInMonth } = STATE.data;
       const { group } = STATE.filters;
-      if (!STATE.planSim || STATE.planSim.coldDelta === undefined) {
-        STATE.planSim = { coldDelta: 0, consDelta: 0, cleanPp: 0, ansDelta: 0 };
+      if (!STATE.planSim || STATE.planSim.group !== group) {
+        STATE.planSim = newPlanSim(group, STATE.planSim?.linked);
       }
       const sim = STATE.planSim;
+      if (!activeInput) STATE._planStats = outboundDayStats(STATE.data, group);
+      const { employees: allEmps, activeDayRows, activeDays, remCalendarDays, planDays, dealDaysLeft,
+        leads, calls, visits, consents, cleanByStaff, tot, cleanLiq: rawCleanLiq, cleanVis: rawCleanVis } = STATE._planStats;
+      const remainingRatio = remCalendarDays / activeDays;
+      // Как в отчёте салонов, сделки планируются до конца календарного месяца.
+      const dealRatio = dealDaysLeft / activeDays;
 
-      const activeDatesList = outboundDates(STATE.data);
-      const { activeDays, remCalendarDays } = visitPlanPeriod(STATE.data, activeDatesList);
-      const activeSet = new Set(activeDatesList);
-
-      const allEmps = Object.values(ref.vmtp).filter(e => group === 'ALL' || e.sv === group);
-
-      let rawDeptCold = 0, rawDeptAns = 0, rawDeptCons = 0, rawCleanLiq = 0, rawCleanVis = 0;
-      allEmps.forEach(emp => {
+      const facts = allEmps.map(emp => {
         const eLeads = leads.filter(x => x.staff === emp.name);
-        rawDeptCold += eLeads.length;
-        const liq = eLeads.filter(x => x.isLiquid).length;
-        const eCalls = (typeof filterCallsList === 'function' ? filterCallsList : (arr => arr))(calls.filter(c => c.staff === emp.name && c.status !== 'Пропущенный звонок'), true);
-        rawDeptAns += eCalls.filter(x => x.sec >= 40).length;
-        rawDeptCons += consents.filter(x => x.staff === emp.name).length;
-        const eVis = visits.filter(x => x.staff === emp.name && x.visitType !== 'Повторный визит').length;
-        const eFixes = fixes.filter(x => x.staff === emp.name);
-        rawCleanLiq += Math.max(0, liq - eFixes.length);
-        rawCleanVis += Math.max(0, eVis - eFixes.filter(x => x.status === 'Визит').length);
-      });
+        const cold = eLeads.length;
+        const answered = calls.filter(x => x.staff === emp.name && x.sec >= 40).length;
+        const eCons = consents.filter(x => x.staff === emp.name).length;
+        const eVisAll = visits.filter(x => x.staff === emp.name);
+        const eVis = eVisAll.filter(x => x.visitType !== 'Повторный визит').length;
+        const eDeals = eVisAll.filter(x => x.status === 'Сделка').length;
 
-      const baseColdDay = rawDeptCold / activeDays;
-      const baseAnsDay = rawDeptAns / activeDays;
-      const baseConsDay = rawDeptCons / activeDays;
+        const { cleanVis, cleanLiq } = cleanByStaff.get(emp.name) || { cleanVis: 0, cleanLiq: 0 };
+
+        return { emp, cold, answered, eCons, eVis, eDeals, cleanVis, cleanLiq };
+      });
+      const visitsPerDay = tot.visits / activeDays;
+
+      function visitEstimate(base, multiplier) {
+        if (sim.linked || !base) return '';
+        return `<div style="font-size:11px;color:#526682;margin-top:4px;">
+          При текущей конверсии в визит: <b>${(visitsPerDay * multiplier).toFixed(1)}</b> виз./дн.
+        </div>`;
+      }
+
+      const baseColdDay = tot.cold / activeDays;
+      const baseAnsDay = tot.answered / activeDays;
+      const baseConsDay = tot.consents / activeDays;
       const baseCleanDeptPct = rawCleanLiq > 0 ? (rawCleanVis / rawCleanLiq) * 100 : 0;
-      STATE._planBase = { cold: baseColdDay, ans: baseAnsDay, cons: baseConsDay };
+      STATE._planBase = { coldDelta: baseColdDay, ansDelta: baseAnsDay, consDelta: baseConsDay, cleanPp: baseCleanDeptPct };
 
       const simColdDay = Math.max(0, baseColdDay + sim.coldDelta);
       const simAnsDay = Math.max(0, baseAnsDay + sim.ansDelta);
@@ -12555,57 +12771,30 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
       const coldMult = baseColdDay > 0 ? (simColdDay / baseColdDay) : 1;
       const ansMult = baseAnsDay > 0 ? (simAnsDay / baseAnsDay) : 1;
       const consMult = baseConsDay > 0 ? (simConsDay / baseConsDay) : 1;
-      const cleanDeltaPp = sim.cleanPp;
+      // При снижении конверсии одинаковое вычитание п.п. у сотрудников
+      // с нулём визитов искажало общий прогноз после ограничения снизу.
+      const cleanRatio = baseCleanDeptPct > 0 ? simCleanDeptPct / baseCleanDeptPct : 1;
+      const gainShare = baseCleanDeptPct < 100
+        ? (simCleanDeptPct - baseCleanDeptPct) / (100 - baseCleanDeptPct) : 0;
 
-      const empCalc = allEmps.map(emp => {
-        const eLeads = leads.filter(x => x.staff === emp.name);
-        const cold = eLeads.length;
-        const liquid = eLeads.filter(x => x.isLiquid).length;
-        const eCalls = (typeof filterCallsList === 'function' ? filterCallsList : (arr => arr))(calls.filter(c => c.staff === emp.name && c.status !== 'Пропущенный звонок'), true);
-        const answered = eCalls.filter(x => x.sec >= 40).length;
-        const eCons = consents.filter(x => x.staff === emp.name).length;
-        const eVisAll = visits.filter(x => x.staff === emp.name);
-        const eVis = eVisAll.filter(x => x.visitType !== 'Повторный визит').length;
-        const eDeals = eVisAll.filter(x => x.status === 'Сделка').length;
-
-        const eFixes = fixes.filter(x => x.staff === emp.name);
-        const cleanVis = Math.max(0, eVis - eFixes.filter(x => x.status === 'Визит').length);
-        const cleanLiq = Math.max(0, liquid - eFixes.length);
-
+      const empCalc = facts.map(({ emp, cold, answered, eCons, eVis, eDeals, cleanVis, cleanLiq }) => {
         const shifts = emp.shifts || 0;
         const rawSched = String(emp.schedule || '').replace(/\s+/g, '');
-        const isFiveTwo = (rawSched === '8' || rawSched === '5/2' || rawSched.includes('8'));
+        const schedLabel = rawSched === '8' ? '5/2' : rawSched === '11' ? '2/2' : rawSched;
+        const remShifts = schedLabel === '5/2' ? Math.round(remCalendarDays * 5 / 7)
+          : schedLabel === '2/2' ? Math.round(remCalendarDays / 2) : null;
 
-        let remShifts = 0;
-        if (remCalendarDays > 0) {
-          remShifts = isFiveTwo ? Math.max(1, Math.round(remCalendarDays * 5 / 7)) : Math.max(1, Math.round(remCalendarDays / 2));
-        }
-
-        const baseVisShift = shifts > 0 ? (eVis / shifts) : 0;
-        const calRatio = (shifts > 0 && remShifts > 0) ? ((shifts / activeDays) * remCalendarDays) / remShifts : 1;
-        const baseTotVis = eVis + (baseVisShift * remShifts * calRatio);
-        const baseDealConv = eVis > 0 ? (eDeals / eVis) : 0;
-        const baseTotDeals = eDeals + ((baseVisShift * remShifts * calRatio) * baseDealConv);
-
-        const baseCleanConv = cleanLiq > 0 ? (cleanVis / cleanLiq) : 0;
-        const baseCleanLiqShift = shifts > 0 ? (cleanLiq / shifts) : 0;
-        const simCleanLiqShift = baseCleanLiqShift * coldMult;
-        const simCleanConv = Math.max(0, Math.min(1, baseCleanConv + cleanDeltaPp / 100));
-
-        const targetRemVisFromClean = (simCleanLiqShift * simCleanConv) * remShifts * calRatio;
-        const baseRemVisFromClean = (baseCleanLiqShift * baseCleanConv) * remShifts * calRatio;
-        const deltaFromLeads = targetRemVisFromClean - baseRemVisFromClean;
-
-        const baseDoezd = eCons > 0 ? (eVis / eCons) : 0;
-        const baseConsShiftTmp = shifts > 0 ? (eCons / shifts) : 0;
-        // Дополнительный сдвиг согласий/отвеченных сверх автоматического каскада от холодных
-        const extraConsMult = consMult - coldMult;
-        const extraDeltaFromCons = (baseConsShiftTmp * extraConsMult * baseDoezd) * remShifts * calRatio;
-
-        const deltaRemVis = deltaFromLeads + extraDeltaFromCons;
-
-        const simTotVis = Math.max(eVis, baseTotVis + deltaRemVis);
-        const simTotDeals = eDeals + (Math.max(0, simTotVis - eVis) * baseDealConv);
+        const baseTotVis = eVis + eVis * remainingRatio;
+        const baseTotDeals = eDeals + eDeals * dealRatio;
+        const baseCleanConv = cleanLiq > 0 ? cleanVis / cleanLiq : 0;
+        // Рост распределяем по оставшимся ликвидным лидам без визита.
+        const simCleanConv = sim.cleanPp < 0 ? baseCleanConv * cleanRatio
+          : baseCleanConv + Math.max(0, 1 - baseCleanConv) * gainShare;
+        const otherVis = cleanLiq > 0 ? eVis - cleanVis : eVis;
+        const targetVis = cleanLiq * coldMult * simCleanConv + otherVis * consMult;
+        const simTotVis = eVis + targetVis * remainingRatio;
+        const dealConversion = eVis > 0 ? eDeals / eVis : 0;
+        const simTotDeals = baseTotDeals + (simTotVis - baseTotVis) * dealConversion;
 
         const baseColdShift = shifts > 0 ? (cold / shifts) : 0;
         const simColdShift = baseColdShift * coldMult;
@@ -12615,7 +12804,7 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
         const targetConsShift = baseConsShift * consMult;
 
         return {
-          emp, sv: emp.sv || 'Без группы', schedLabel: isFiveTwo ? '5/2' : '2/2', remShifts,
+          emp, sv: emp.sv || 'Без группы', schedLabel: schedLabel || '—', remShifts,
           planVis: emp.planVisits || 0, factVis: eVis, factDeals: eDeals,
           baseTotVis, simTotVis, deltaVis: simTotVis - baseTotVis,
           baseTotDeals, simTotDeals, deltaDeals: simTotDeals - baseTotDeals,
@@ -12628,23 +12817,18 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
         };
       });
 
-      const allDeptVis = visits.filter(x => activeSet.has(x.date) && x.visitType !== 'Повторный визит');
-      const unassFactVis = group === 'ALL' ? Math.max(0, allDeptVis.length - empCalc.reduce((s, x) => s + x.factVis, 0)) : 0;
-      const unassFactDeals = group === 'ALL' ? Math.max(0, allDeptVis.filter(x => x.status === 'Сделка').length - empCalc.reduce((s, x) => s + x.factDeals, 0)) : 0;
-      const unassRemVis = (unassFactVis / activeDays) * remCalendarDays;
-      const unassRemDeals = (unassFactDeals / activeDays) * remCalendarDays;
+      const kcFactVis = tot.visits;
+      const kcFactDeals = tot.deals;
+      const unassFactVis = kcFactVis - empCalc.reduce((sum, row) => sum + row.factVis, 0);
+      const kcBaseVis = kcFactVis + kcFactVis * remainingRatio;
+      const kcBaseDeals = kcFactDeals + kcFactDeals * dealRatio;
+      const kcDeltaVis = empCalc.reduce((sum, row) => sum + row.deltaVis, 0);
+      const kcDeltaDeals = empCalc.reduce((sum, row) => sum + row.deltaDeals, 0);
+      const kcSimVis = kcBaseVis + kcDeltaVis;
+      const kcSimDeals = kcBaseDeals + kcDeltaDeals;
 
-      const kcFactVis = empCalc.reduce((s, x) => s + x.factVis, 0) + unassFactVis;
-      const kcFactDeals = empCalc.reduce((s, x) => s + x.factDeals, 0) + unassFactDeals;
-      const kcBaseVis = empCalc.reduce((s, x) => s + x.baseTotVis, 0) + unassFactVis + unassRemVis;
-      const kcSimVis = empCalc.reduce((s, x) => s + x.simTotVis, 0) + unassFactVis + unassRemVis;
-      const kcDeltaVis = kcSimVis - kcBaseVis;
-      const kcBaseDeals = empCalc.reduce((s, x) => s + x.baseTotDeals, 0) + unassFactDeals + unassRemDeals;
-      const kcSimDeals = empCalc.reduce((s, x) => s + x.simTotDeals, 0) + unassFactDeals + unassRemDeals;
-      const kcDeltaDeals = kcSimDeals - kcBaseDeals;
-
-      const salonPlansList = (ref.regionPlans || []).filter(rp => rp.region !== 'Итого');
-      const totalPlanVis = group === 'ALL' ? (salonPlansList.reduce((s, rp) => s + (rp.visits || 0), 0) || empCalc.reduce((s, x) => s + x.planVis, 0)) : empCalc.reduce((s, x) => s + x.planVis, 0);
+      const salonPlansList = ref.regionPlans.filter(rp => rp.region !== 'Итого');
+      const totalPlanVis = group === 'ALL' ? monthlyVisitPlan(STATE.data) : empCalc.reduce((s, x) => s + x.planVis, 0);
       const totalPlanDeals = group === 'ALL' ? salonPlansList.reduce((s, rp) => s + (rp.deals || 0), 0) : 0;
 
       const baseVisPct = totalPlanVis > 0 ? (kcBaseVis / totalPlanVis) * 100 : 0;
@@ -12675,22 +12859,48 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
         };
       });
 
-      const kcVisGrowthRatio = (kcBaseVis - kcFactVis) > 0 ? ((kcSimVis - kcFactVis) / (kcBaseVis - kcFactVis)) : 1;
-
-      const salonSimRows = salonPlansList.map(rp => {
-        const regLow = rp.region.toLowerCase();
-        const rVisAll = visits.filter(x => activeSet.has(x.date) && x.region.toLowerCase() === regLow);
-        const rVis = rVisAll.filter(x => x.visitType !== 'Повторный визит').length;
-        const rDeals = rVisAll.filter(x => x.status === 'Сделка').length;
-        const baseVisDay = activeDays > 0 ? (rVis / activeDays) : 0;
-        const baseDealConv = rVis > 0 ? (rDeals / rVis) : 0;
-        const baseRemVis = baseVisDay * remCalendarDays;
-        const baseVisTot = rVis + baseRemVis;
-        const baseDealsTot = rDeals + (baseRemVis * baseDealConv);
-        const simRemVis = baseRemVis * Math.max(0, kcVisGrowthRatio);
-        const simVisTot = rVis + simRemVis;
-        const simDealsTot = rDeals + (simRemVis * baseDealConv);
-        const hasPlan = !rp.noPlan && (rp.visits > 0 || rp.deals > 0);
+      const regions = new Map(salonPlansList.map(plan => [plan.region.toLowerCase(), plan]));
+      const byStaff = new Map(empCalc.map(row => [row.emp.name, row]));
+      // Если первых визитов ещё нет, разбиваем их прогноз по ликвидным лидам.
+      const firstVisits = new Map();
+      for (const lead of leads) {
+        const row = byStaff.get(lead.staff);
+        if (!lead.isLiquid || !row || row.factVis || !row.deltaVis) continue;
+        if (!firstVisits.has(row)) firstVisits.set(row, []);
+        firstVisits.get(row).push(lead.region);
+      }
+      const newVisits = new Map();
+      for (const [row, names] of firstVisits) {
+        for (const name of names) {
+          const key = name.toLowerCase();
+          newVisits.set(key, (newVisits.get(key) || 0) + row.deltaVis / names.length);
+          if (!regions.has(key)) regions.set(key, { region: name || 'Без региона', noPlan: true });
+        }
+      }
+      for (const { region } of visits) {
+        const key = region.toLowerCase();
+        if (!regions.has(key)) regions.set(key, { region: region || 'Без региона', noPlan: true });
+      }
+      // Распределяем прирост каждого сотрудника по его фактическим салонам.
+      const salonSimRows = Array.from(regions, ([key, rp]) => {
+        let rVis = 0, rDeals = 0, deltaVis = newVisits.get(key) || 0, deltaDeals = 0;
+        for (const visit of visits) {
+          if (visit.region.toLowerCase() !== key) continue;
+          const row = byStaff.get(visit.staff);
+          if (visit.visitType !== 'Повторный визит') {
+            rVis++;
+            if (row?.factVis) deltaVis += row.deltaVis / row.factVis;
+          }
+          if (visit.status === 'Сделка') {
+            rDeals++;
+            if (row?.factDeals) deltaDeals += row.deltaDeals / row.factDeals;
+          }
+        }
+        const baseVisTot = rVis + rVis * remainingRatio;
+        const baseDealsTot = rDeals + rDeals * dealRatio;
+        const simVisTot = baseVisTot + deltaVis;
+        const simDealsTot = baseDealsTot + deltaDeals;
+        const hasPlan = group === 'ALL' && !rp.noPlan;
         return {
           region: rp.region, hasPlan, factVis: rVis, planVis: rp.visits || 0,
           baseVisTot, simVisTot, deltaVis: simVisTot - baseVisTot,
@@ -12704,7 +12914,7 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
       });
 
       const fmtDelta = (val, suffix = '') => {
-        if (Math.abs(val) < 0.05) return `<span style="color:#94a3b8;">0${suffix}</span>`;
+        if (!Math.round(val)) return `<span style="color:#94a3b8;">0${suffix}</span>`;
         const sign = val > 0 ? '+' : '';
         const col = val > 0 ? '#059669' : '#be123c';
         return `<span style="color:${col};font-weight:700;">${sign}${Math.round(val)}${suffix}</span>`;
@@ -12714,10 +12924,11 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
         if (Math.abs(val) < 0.05) return '';
         const sign = val > 0 ? '+' : '';
         const col = val > 0 ? '#059669' : '#be123c';
-        return `<span style="color:${col};font-weight:700;font-size:11px;margin-left:4px;">(${sign}${val.toFixed(1)}%)</span>`;
+        return `<span style="color:${col};font-weight:700;font-size:11px;margin-left:4px;">(${sign}${val.toFixed(1)} п.п.)</span>`;
       };
 
-      document.getElementById('tabContent').innerHTML = `
+      const content = document.getElementById('tabContent');
+      const html = `
         <div class="filters-card" style="justify-content:space-between;align-items:center;">
           <div style="display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap;">
             <div class="filter-group">
@@ -12730,21 +12941,30 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
             <div class="filter-group">
               <label>Готовые сценарии What-If</label>
               <div class="toggle-group">
-                <button class="toggle-btn ${sim.coldDelta===0 && sim.consDelta===0 && sim.cleanPp===0 && sim.ansDelta===0 ? 'active' : ''}" onclick="applyPlanPreset(0, 0, 0, 0)">Базовый темп</button>
-                <button class="toggle-btn ${sim.coldDelta===50 && sim.cleanPp===1.5 ? 'active' : ''}" onclick="applyPlanPreset(50, 0, 1.5, 0)">+50 холодных и +1.5 п.п. конв.</button>
-                <button class="toggle-btn ${sim.coldDelta===100 && sim.cleanPp===2.5 ? 'active' : ''}" onclick="applyPlanPreset(100, 0, 2.5, 0)">+100 холодных и +2.5 п.п. конв.</button>
+                <button class="toggle-btn ${sim.coldDelta===0 && sim.consDelta===0 && sim.cleanPp===0 && sim.ansDelta===0 ? 'active' : ''}" onclick="applyPlanPreset()">Базовый темп</button>
+                <button class="toggle-btn ${sim.preset === 50 ? 'active' : ''}" onclick="applyPlanPreset(50, 1.5)">+50 холодных и +1.5 п.п. конв.</button>
+                <button class="toggle-btn ${sim.preset === 100 ? 'active' : ''}" onclick="applyPlanPreset(100, 2.5)">+100 холодных и +2.5 п.п. конв.</button>
               </div>
             </div>
           </div>
           <div style="font-size:12px;color:#52525b;text-align:right;">
-            Отработано: <b>${activeDays} дн.</b> • Осталось дней по плану: <b>${remCalendarDays} дн.</b>
+            Отработано: <b>${activeDayRows.length} дн.</b> • Осталось дней по плану: <b>${remCalendarDays} дн.</b>
           </div>
         </div>
 
         <div class="section-card" style="background:linear-gradient(180deg, #ffffff 0%, #fff1f2 100%);border:1px solid #fecdd3;">
-          <div class="section-header" style="margin-bottom:12px;">
+          <div class="section-header" style="margin-bottom:6px;flex-wrap:wrap;gap:8px;">
             <h3>Симулятор показателей на оставшиеся ${remCalendarDays} дн. (What-If анализ)</h3>
-            <button onclick="applyPlanPreset(0,0,0,0)" style="background:#ffffff;border:1px solid #cbd5e1;border-radius:6px;padding:4px 10px;font-size:12px;font-weight:600;color:#475569;cursor:pointer;">Сбросить ползунки</button>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" id="planMode" aria-pressed="${sim.linked}" onclick="togglePlanMode()"
+                style="background:${sim.linked ? '#e5f3f5' : '#f1f5f9'};border:1px solid ${sim.linked ? '#95c5cb' : '#cbd5e1'};border-radius:6px;padding:4px 10px;font-size:12px;font-weight:600;color:#25445a;cursor:pointer;">
+                ${sim.linked ? 'Связанный режим' : 'Свободный режим'}
+              </button>
+              <button type="button" onclick="applyPlanPreset()" style="background:#ffffff;border:1px solid #cbd5e1;border-radius:6px;padding:4px 10px;font-size:12px;font-weight:600;color:#475569;cursor:pointer;">Сбросить ползунки</button>
+            </div>
+          </div>
+          <div style="font-size:12px;color:#526682;margin-bottom:12px;">
+            ${sim.linked ? 'Лиды, отвеченные звонки и согласия меняются пропорционально в обе стороны. Если меняете конверсию, пересчитываются звонки и согласия при том же числе лидов.' : 'Ползунки независимы. В карточках звонков и согласий — отдельные оценки по данным группы. В общем прогнозе чистые визиты считаются по лидам и конверсии, остальные — по согласиям.'}
           </div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));gap:16px;">
             <div style="background:#ffffff;padding:12px 14px;border-radius:10px;border:1px solid #e2e8f0;">
@@ -12752,8 +12972,7 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
                 <span>1. Холодные лиды в день</span>
                 <span style="color:${sim.coldDelta > 0 ? '#059669' : (sim.coldDelta < 0 ? '#be123c' : '#18181b')};">${Math.round(simColdDay)} шт. ${sim.coldDelta !== 0 ? '(' + (sim.coldDelta > 0 ? '+' : '') + Math.round(sim.coldDelta) + ')' : ''}</span>
               </div>
-              <input type="range" min="${-Math.round(baseColdDay * 0.5)}" max="${Math.max(150, Math.round(baseColdDay * 0.8))}" step="5" value="${sim.coldDelta}" oninput="updatePlanSim('coldDelta', this.value)" style="width:100%;accent-color:#be123c;cursor:pointer;">
-              <div style="display:flex;justify-content:space-between;font-size:10.5px;color:#94a3b8;margin-top:2px;"><span>${Math.round(baseColdDay * 0.5)}</span><span>База: ${Math.round(baseColdDay)}/дн.</span><span>${Math.round(baseColdDay + Math.max(150, baseColdDay * 0.8))}</span></div>
+              ${planRange('coldDelta', 'Холодные лиды в день', -Math.floor(baseColdDay / 2), Math.max(150, Math.round(baseColdDay * 0.8)), 1)}
               <div style="margin-top:8px;padding-top:6px;border-top:1px dashed #e2e8f0;font-size:11.5px;color:#475569;">
                 Сейчас: <b>${Math.round(baseColdDay)}</b>/дн. → Станет: <b style="color:#18181b;">${Math.round(simColdDay)}</b>/дн. ${sim.coldDelta !== 0 ? fmtDelta(sim.coldDelta, ' шт.') : ''}
               </div>
@@ -12761,14 +12980,14 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
 
             <div style="background:#ffffff;padding:12px 14px;border-radius:10px;border:1px solid #e2e8f0;">
               <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:#18181b;margin-bottom:6px;">
-                <span>2. Согласия в день</span>
-                <span style="color:${Math.abs(simConsDay - baseConsDay) >= 0.2 ? (simConsDay > baseConsDay ? '#059669' : '#be123c') : '#18181b'};">${simConsDay.toFixed(1)} шт. ${Math.abs(simConsDay - baseConsDay) >= 0.2 ? '(' + (simConsDay - baseConsDay > 0 ? '+' : '') + (simConsDay - baseConsDay).toFixed(1) + ')' : ''}</span>
+                <span title="${tot.consents} согласий за ${activeDayRows.length} дн.">2. Согласия в день</span>
+                <span style="color:${Math.abs(simConsDay - baseConsDay) >= 0.05 ? (simConsDay > baseConsDay ? '#059669' : '#be123c') : '#18181b'};">${simConsDay.toFixed(1)} шт. ${Math.abs(simConsDay - baseConsDay) >= 0.05 ? '(' + (simConsDay - baseConsDay > 0 ? '+' : '') + (simConsDay - baseConsDay).toFixed(1) + ')' : ''}</span>
               </div>
-              <input type="range" min="${-Math.round(baseConsDay * 0.5)}" max="${Math.max(30, Math.round(baseConsDay * 0.8))}" step="1" value="${sim.consDelta}" oninput="updatePlanSim('consDelta', this.value)" style="width:100%;accent-color:#be123c;cursor:pointer;">
-              <div style="display:flex;justify-content:space-between;font-size:10.5px;color:#94a3b8;margin-top:2px;"><span>${(baseConsDay * 0.5).toFixed(0)}</span><span>База: ${baseConsDay.toFixed(1)}/дн.</span><span>${(baseConsDay + Math.max(30, baseConsDay * 0.8)).toFixed(0)}</span></div>
+              ${planRange('consDelta', 'Согласия в день', -Math.floor(baseConsDay * 5) / 10, Math.max(30, Math.round(baseConsDay * 0.8)), 0.1)}
               <div style="margin-top:8px;padding-top:6px;border-top:1px dashed #e2e8f0;font-size:11.5px;color:#475569;">
-                Сейчас: <b>${baseConsDay.toFixed(1)}</b>/дн. → Станет: <b style="color:#18181b;">${simConsDay.toFixed(1)}</b>/дн. ${Math.abs(simConsDay - baseConsDay) >= 0.2 ? `<span style="color:${simConsDay > baseConsDay ? '#059669' : '#be123c'};font-weight:700;">(${simConsDay - baseConsDay > 0 ? '+' : ''}${(simConsDay - baseConsDay).toFixed(1)})</span>` : ''}
+                Сейчас: <b>${baseConsDay.toFixed(1)}</b>/дн. → Станет: <b style="color:#18181b;">${simConsDay.toFixed(1)}</b>/дн. ${Math.abs(simConsDay - baseConsDay) >= 0.05 ? `<span style="color:${simConsDay > baseConsDay ? '#059669' : '#be123c'};font-weight:700;">(${simConsDay - baseConsDay > 0 ? '+' : ''}${(simConsDay - baseConsDay).toFixed(1)})</span>` : ''}
               </div>
+              ${visitEstimate(baseConsDay, consMult)}
             </div>
 
             <div style="background:#ffffff;padding:12px 14px;border-radius:10px;border:1px solid #e2e8f0;">
@@ -12776,8 +12995,7 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
                 <span>3. Конв. ликв. → визит (чист.)</span>
                 <span style="color:${sim.cleanPp > 0 ? '#059669' : (sim.cleanPp < 0 ? '#be123c' : '#18181b')};">${simCleanDeptPct.toFixed(1)}% ${sim.cleanPp !== 0 ? '(' + (sim.cleanPp > 0 ? '+' : '') + sim.cleanPp.toFixed(1) + ' п.п.)' : ''}</span>
               </div>
-              <input type="range" min="-4" max="8" step="0.5" value="${sim.cleanPp}" oninput="updatePlanSim('cleanPp', this.value)" style="width:100%;accent-color:#be123c;cursor:pointer;">
-              <div style="display:flex;justify-content:space-between;font-size:10.5px;color:#94a3b8;margin-top:2px;"><span>${Math.max(0, baseCleanDeptPct - 4).toFixed(1)}%</span><span>База: ${baseCleanDeptPct.toFixed(1)}%</span><span>${(baseCleanDeptPct + 8).toFixed(1)}%</span></div>
+              ${planRange('cleanPp', 'Чистая конверсия в визит', -Math.min(4, Math.floor(baseCleanDeptPct * 10) / 10), Math.min(8, 100 - baseCleanDeptPct), 0.1)}
               <div style="margin-top:8px;padding-top:6px;border-top:1px dashed #e2e8f0;font-size:11.5px;color:#475569;">
                 Сейчас: <b>${baseCleanDeptPct.toFixed(1)}%</b> → Станет: <b style="color:#18181b;">${simCleanDeptPct.toFixed(1)}%</b> ${sim.cleanPp !== 0 ? `<span style="color:${sim.cleanPp > 0 ? '#059669' : '#be123c'};font-weight:700;">(${sim.cleanPp > 0 ? '+' : ''}${sim.cleanPp.toFixed(1)} п.п.)</span>` : ''}
               </div>
@@ -12788,19 +13006,23 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
                 <span>4. Отвеченные звонки в день</span>
                 <span style="color:${Math.abs(simAnsDay - baseAnsDay) >= 1 ? (simAnsDay > baseAnsDay ? '#059669' : '#be123c') : '#18181b'};">${Math.round(simAnsDay)} шт. ${Math.abs(simAnsDay - baseAnsDay) >= 1 ? '(' + (simAnsDay - baseAnsDay > 0 ? '+' : '') + Math.round(simAnsDay - baseAnsDay) + ')' : ''}</span>
               </div>
-              <input type="range" min="${-Math.round(baseAnsDay * 0.5)}" max="${Math.max(250, Math.round(baseAnsDay * 0.8))}" step="10" value="${sim.ansDelta}" oninput="updatePlanSim('ansDelta', this.value)" style="width:100%;accent-color:#be123c;cursor:pointer;">
-              <div style="display:flex;justify-content:space-between;font-size:10.5px;color:#94a3b8;margin-top:2px;"><span>${Math.round(baseAnsDay * 0.5)}</span><span>База: ${Math.round(baseAnsDay)}/дн.</span><span>${Math.round(baseAnsDay + Math.max(250, baseAnsDay * 0.8))}</span></div>
+              ${planRange('ansDelta', 'Отвеченные звонки в день', -Math.floor(baseAnsDay / 2), Math.max(250, Math.round(baseAnsDay * 0.8)), 1)}
               <div style="margin-top:8px;padding-top:6px;border-top:1px dashed #e2e8f0;font-size:11.5px;color:#475569;">
                 Сейчас: <b>${Math.round(baseAnsDay)}</b>/дн. → Станет: <b style="color:#18181b;">${Math.round(simAnsDay)}</b>/дн. ${Math.abs(simAnsDay - baseAnsDay) >= 1 ? fmtDelta(simAnsDay - baseAnsDay, ' шт.') : ''}
               </div>
+              ${visitEstimate(baseAnsDay, ansMult)}
               <div style="margin-top:4px;font-size:11px;color:#64748b;display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;">
                 ${(() => {
                   const e52 = empCalc.filter(x => x.schedLabel === '5/2' && (x.emp.shifts || 0) > 0);
                   const e22 = empCalc.filter(x => x.schedLabel === '2/2' && (x.emp.shifts || 0) > 0);
-                  const b52 = e52.length ? e52.reduce((s, x) => s + x.baseAnsShift, 0) / e52.length : 0;
-                  const s52 = e52.length ? e52.reduce((s, x) => s + x.simAnsShift, 0) / e52.length : 0;
-                  const b22 = e22.length ? e22.reduce((s, x) => s + x.baseAnsShift, 0) / e22.length : 0;
-                  const s22 = e22.length ? e22.reduce((s, x) => s + x.simAnsShift, 0) / e22.length : 0;
+                  const perShift = rows => {
+                    const shifts = rows.reduce((sum, x) => sum + x.emp.shifts, 0);
+                    return shifts ? rows.reduce((sum, x) => sum + x.answered, 0) / shifts : 0;
+                  };
+                  const b52 = perShift(e52);
+                  const s52 = b52 * ansMult;
+                  const b22 = perShift(e22);
+                  const s22 = b22 * ansMult;
                   const chg = Math.abs(simAnsDay - baseAnsDay) >= 1;
                   return `<span>Ср. 5/2: <b>${b52.toFixed(1)}</b>${chg ? ` → <b style="color:#be123c;">${s52.toFixed(1)}</b>` : '/см'}</span>
                           <span>Ср. 2/2: <b>${b22.toFixed(1)}</b>${chg ? ` → <b style="color:#be123c;">${s22.toFixed(1)}</b>` : '/см'}</span>`;
@@ -12812,13 +13034,13 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
         <div class="kpi-grid" style="grid-template-columns:repeat(auto-fit, minmax(230px, 1fr));">
           <div class="kpi-card">
             <div class="kpi-title">${group === 'ALL' ? 'Весь КЦ: Прогноз визитов' : group + ': Прогноз визитов'}</div>
-            <div class="kpi-value">${numFmt(Math.round(kcSimVis))} <span style="font-size:14px;color:var(--text-muted);font-weight:500;">/ ${numFmt(totalPlanVis)}</span></div>
+            <div class="kpi-value">${numFmt(Math.round(kcSimVis))} <span style="font-size:14px;color:var(--text-muted);font-weight:500;">/ ${totalPlanVis ? numFmt(totalPlanVis) : '—'}</span></div>
             <div class="kpi-sub"><span>База: ${numFmt(Math.round(kcBaseVis))} виз.</span><span>Прирост: ${fmtDelta(kcDeltaVis, ' виз.')}</span></div>
           </div>
           <div class="kpi-card">
             <div class="kpi-title">Выполнение плана визитов</div>
-            <div class="kpi-value" style="color:${simVisPct >= 100 ? 'var(--success)' : 'var(--primary)'};">${simVisPct.toFixed(1)}% ${fmtDeltaPct(deltaVisPct)}</div>
-            <div class="kpi-sub"><span>Факт сегодня: ${numFmt(kcFactVis)} виз.</span><span>Без изменений: ${baseVisPct.toFixed(1)}%</span></div>
+            <div class="kpi-value" style="color:${simVisPct >= 100 ? 'var(--success)' : 'var(--primary)'};">${totalPlanVis ? simVisPct.toFixed(1) + '%' : '—'} ${fmtDeltaPct(deltaVisPct)}</div>
+            <div class="kpi-sub"><span>Факт за период: ${numFmt(kcFactVis)} виз.</span><span>${totalPlanVis ? 'Без изменений: ' + baseVisPct.toFixed(1) + '%' : 'План не задан'}</span></div>
           </div>
           <div class="kpi-card">
             <div class="kpi-title">${group === 'ALL' ? 'Весь КЦ: Прогноз сделок' : group + ': Прогноз сделок'}</div>
@@ -12827,15 +13049,15 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
           </div>
           <div class="kpi-card">
             <div class="kpi-title">Выполнение плана сделок</div>
-            <div class="kpi-value" style="color:${simDealPct >= 100 ? 'var(--success)' : '#18181b'};">${totalPlanDeals > 0 ? simDealPct.toFixed(1) + '%' : numFmt(Math.round(kcSimDeals)) + ' сд.'} ${totalPlanDeals > 0 ? fmtDeltaPct(deltaDealPct) : ''}</div>
-            <div class="kpi-sub"><span>Факт сегодня: ${numFmt(kcFactDeals)} сд.</span><span>${totalPlanDeals > 0 ? 'Без изменений: ' + baseDealPct.toFixed(1) + '%' : 'План по группе не задан'}</span></div>
+            <div class="kpi-value" style="color:${simDealPct >= 100 ? 'var(--success)' : '#18181b'};">${totalPlanDeals > 0 ? simDealPct.toFixed(1) + '%' : '—'} ${totalPlanDeals > 0 ? fmtDeltaPct(deltaDealPct) : ''}</div>
+            <div class="kpi-sub"><span>Факт за период: ${numFmt(kcFactDeals)} сд.</span><span>${totalPlanDeals > 0 ? 'Без изменений: ' + baseDealPct.toFixed(1) + '%' : 'План не задан'}</span></div>
           </div>
         </div>
 
         <div class="section-card">
           <div class="section-header">
             <h3>Прогноз по группам супервайзеров и сотрудникам</h3>
-            <span style="font-size:12px;color:var(--text-muted);">Расчёт остатка смен по индивидуальному графику (5/2 и 2/2)</span>
+            <span style="font-size:12px;color:var(--text-muted);">Остаток смен оценочный. Прогноз рассчитан по среднему за день.${unassFactVis ? ` Без сотрудника: ${unassFactVis} виз.` : ''}</span>
           </div>
           <div class="table-wrap staff-table">
             <table>
@@ -12889,7 +13111,7 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
                         </div>
                       </td>
                       <td style="color:#64748b;">${escapeHtml(r.schedLabel)}</td>
-                      <td class="col-sep">${r.remShifts}</td>
+                      <td class="col-sep">${r.remShifts ?? '—'}</td>
                       <td>${numFmt(r.factVis)}</td>
                       <td style="color:#64748b;">${r.planVis > 0 ? numFmt(r.planVis) : '—'}</td>
                       <td style="color:#64748b;">${numFmt(Math.round(r.baseTotVis))}</td>
@@ -12906,8 +13128,8 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
 
         <div class="section-card">
           <div class="section-header">
-            <h3>Прогноз по всем салонам / регионам</h3>
-            <span style="font-size:12px;color:var(--text-muted);">Влияние выбранного сценария на выполнение планов салонов</span>
+            <h3>Прогноз по салонам и регионам</h3>
+            <span style="font-size:12px;color:var(--text-muted);">${group === 'ALL' ? 'Весь КЦ' : 'Выбранная группа · планы салонов не распределены по группам'} · Визиты до ${planDays}-го, сделки до ${daysInMonth}-го</span>
           </div>
           <div class="table-wrap staff-table">
             <table>
@@ -12935,24 +13157,50 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
                   <tr>
                     <td style="text-align:left;font-weight:700;">${escapeHtml(r.region)}</td>
                     <td>${numFmt(r.factVis)}</td>
-                    <td style="color:#64748b;">${r.hasPlan ? numFmt(r.planVis) : '—'}</td>
+                    <td style="color:#64748b;">${r.hasPlan && r.planVis > 0 ? numFmt(r.planVis) : '—'}</td>
                     <td style="color:#64748b;">${numFmt(Math.round(r.baseVisTot))}</td>
                     <td style="font-weight:700;">${numFmt(Math.round(r.simVisTot))}</td>
                     <td>${fmtDelta(r.deltaVis)}</td>
-                    <td class="col-sep">${r.hasPlan ? `<span class="badge ${vBadge}">${r.simVisPct.toFixed(1)}%</span>${fmtDeltaPct(r.simVisPct - r.baseVisPct)}` : '<span style="color:#94a3b8;">Без плана</span>'}</td>
+                    <td class="col-sep">${r.hasPlan && r.planVis > 0 ? `<span class="badge ${vBadge}">${r.simVisPct.toFixed(1)}%</span>${fmtDeltaPct(r.simVisPct - r.baseVisPct)}` : '<span style="color:#94a3b8;">Без плана</span>'}</td>
                     <td>${numFmt(r.factDeals)}</td>
-                    <td style="color:#64748b;">${r.hasPlan ? numFmt(r.planDeals) : '—'}</td>
+                    <td style="color:#64748b;">${r.hasPlan && r.planDeals > 0 ? numFmt(r.planDeals) : '—'}</td>
                     <td style="font-weight:700;">${numFmt(Math.round(r.simDealsTot))}</td>
                     <td>${fmtDelta(r.deltaDeals)}</td>
-                    <td>${r.hasPlan ? `<span class="badge ${dBadge}">${r.simDealPct.toFixed(1)}%</span>${fmtDeltaPct(r.simDealPct - r.baseDealPct)}` : '<span style="color:#94a3b8;">Без плана</span>'}</td>
+                    <td>${r.hasPlan && r.planDeals > 0 ? `<span class="badge ${dBadge}">${r.simDealPct.toFixed(1)}%</span>${fmtDeltaPct(r.simDealPct - r.baseDealPct)}` : '<span style="color:#94a3b8;">Без плана</span>'}</td>
                   </tr>`;
                 }).join('')}
               </tbody>
             </table>
           </div>
         </div>`;
-    }
 
+      if (!activeInput) {
+        content.innerHTML = html;
+        return;
+      }
+
+      // Замена самого input во время перетаскивания обрывает захват мыши.
+      const next = document.createElement('template');
+      next.innerHTML = html;
+      const currentCard = activeInput.closest('.section-card');
+      const nextCard = next.content.querySelector('.section-card');
+      const inputs = currentCard.querySelectorAll('input');
+      nextCard.querySelectorAll('input').forEach((input, i) => {
+        if (inputs[i] === activeInput) {
+          activeInput.previousElementSibling.replaceWith(input.previousElementSibling);
+          const details = Array.from(input.parentElement.children).filter(el => el !== input);
+          const card = activeInput.parentElement;
+          while (activeInput.nextElementSibling) activeInput.nextElementSibling.remove();
+          card.append(...details);
+        } else {
+          inputs[i].parentElement.replaceWith(input.parentElement);
+        }
+      });
+      currentCard.previousElementSibling.replaceWith(nextCard.previousElementSibling);
+      while (currentCard.nextElementSibling) currentCard.nextElementSibling.remove();
+      nextCard.remove();
+      content.append(next.content);
+    }
 
     function winterHistory(allDates, activeDates, visits, employees, planDays) {
       const staff = new Set(employees.map(emp => emp.name));
@@ -13551,8 +13799,7 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
         const eVis = eVisAll.filter(x => x.visitType !== 'Повторный визит').length;
         const eDeals = eVisAll.filter(x => x.status === 'Сделка').length;
         const eFixes = fixes.filter(x => x.staff === emp.name);
-        const cleanVis = Math.max(0, eVis - eFixes.filter(x => x.status === 'Визит').length);
-        const cleanLiq = Math.max(0, liquid - eFixes.length);
+        const { cleanVis, cleanLiq } = cleanConversion(eVis, liquid, eFixes);
         const shifts = emp.shifts || 0;
         const plan = emp.planVisits || 0;
         const forecastPct = plan > 0 ? (((eVis / activeDays) * planDays) / plan) * 100 : 0;
@@ -13607,8 +13854,6 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
         const sumCons = arr.reduce((s, x) => s + x.cons, 0);
         const sumVis = arr.reduce((s, x) => s + x.vis, 0);
         const sumDeals = arr.reduce((s, x) => s + x.deals, 0);
-        const sumCleanLiq = arr.reduce((s, x) => s + x.cleanLiq, 0);
-        const sumCleanVis = arr.reduce((s, x) => s + x.cleanVis, 0);
         return {
           coldShift: sumCold / sumShifts,
           ansShift: sumAns / sumShifts,
@@ -13616,7 +13861,7 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
           visShift: sumVis / sumShifts,
           dealsPerEmployee: sumDeals / n,
           dealConversion: pct(sumDeals, sumVis),
-          cleanConv: sumCleanLiq > 0 ? (sumCleanVis / sumCleanLiq) * 100 : 0,
+          cleanConv: arr.length ? combinedConversion(arr).cleanPct : null,
           doezd: sumCons > 0 ? (sumVis / sumCons) * 100 : 0,
           forecastPct: arr.reduce((s, x) => s + x.forecastPct, 0) / n
         };
@@ -13665,6 +13910,9 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
 
       const gAvg = (pkg.groupAvgs && pkg.groupAvgs[u.sv]) ? pkg.groupAvgs[u.sv] : pkg.kcAvg;
       const kAvg = pkg.kcAvg;
+      const benchmark = avg => avg?.cleanConv == null
+        ? '<span title="Нет штатных сотрудников с учтёнными сменами">—</span>'
+        : avg.cleanConv.toFixed(1) + '%';
 
       const uAnsShift = u.shifts > 0 ? (u.answered / u.shifts) : 0;
       const uConsShift = u.shifts > 0 ? (u.cons / u.shifts) : 0;
@@ -13735,7 +13983,7 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
                 <tr><td style="text-align:left;font-weight:600;">Визиты в смену</td><td><b>${uVisShift.toFixed(2)}</b></td><td>${gAvg.visShift.toFixed(2)}</td><td>${kAvg.visShift.toFixed(2)}</td></tr>
                 <tr><td style="text-align:left;font-weight:600;">Сделки за период</td><td><b>${numFmt(u.deals)}</b></td><td>${gAvg.dealsPerEmployee.toFixed(1)}</td><td>${kAvg.dealsPerEmployee.toFixed(1)}</td></tr>
                 <tr><td style="text-align:left;font-weight:600;">Конверсия «Визит → сделка»</td><td><b>${pct(u.deals, u.vis)}</b></td><td>${gAvg.dealConversion}</td><td>${kAvg.dealConversion}</td></tr>
-                <tr><td style="text-align:left;font-weight:600;">Чистая конверсия Ликвид → Визит</td><td><b>${uCleanConv.toFixed(1)}%</b></td><td>${gAvg.cleanConv.toFixed(1)}%</td><td>${kAvg.cleanConv.toFixed(1)}%</td></tr>
+                <tr><td style="text-align:left;font-weight:600;">Чистая конверсия Ликвид → Визит</td><td><b>${uCleanConv.toFixed(1)}%</b></td><td>${benchmark(pkg.groupAvgs?.[u.sv])}</td><td>${benchmark(kAvg)}</td></tr>
                 <tr><td style="text-align:left;font-weight:600;">Согласия в смену</td><td><b>${uConsShift.toFixed(1)}</b></td><td>${gAvg.consShift.toFixed(1)}</td><td>${kAvg.consShift.toFixed(1)}</td></tr>
                 <tr><td style="text-align:left;font-weight:600;">Доезжаемость из согласий</td><td><b>${uDoezd.toFixed(1)}%</b></td><td>${gAvg.doezd.toFixed(1)}%</td><td>${kAvg.doezd.toFixed(1)}%</td></tr>
                 <tr><td style="text-align:left;font-weight:600;">Отвеченные звонки (≥40с) в смену</td><td><b>${uAnsShift.toFixed(1)}</b></td><td>${gAvg.ansShift.toFixed(1)}</td><td>${kAvg.ansShift.toFixed(1)}</td></tr>
@@ -13792,9 +14040,21 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
       syncDeerEntry();
     }
 
-    function setComparePreset(mode) {
+function comparisonDates(report) {
+  const dates = new Set(outboundDates(report));
+  for (const rows of [report.leads, report.visits]) {
+    for (const row of rows) if (row.date) dates.add(row.date);
+  }
+  return report.allDates.filter(date => dates.has(date));
+}
+
+function comparisonRate(rows) {
+  return rows.some(r => r.unknown) ? null : combinedConversion(rows).cleanPct;
+}
+
+function setComparePreset(mode) {
   if (!STATE.data) return;
-  const dates = (STATE.data.allDates || []).filter(d => (STATE.data.calls || []).some(c => c.date === d && c.dept === 'ВМТП' && c.status !== 'Пропущенный звонок'));
+  const dates = comparisonDates(STATE.data);
   if (dates.length < 2) return;
   const n = dates.length, sv = (STATE.cmp && STATE.cmp.sv) || 'ALL', perDay = Boolean(STATE.cmp && STATE.cmp.perDay);
   if (mode === 'half') { const mid = Math.floor(n / 2); STATE.cmp = { p1Start: dates.at(0), p1End: dates[mid - 1], p2Start: dates[mid], p2End: dates.at(-1), sv, perDay }; }
@@ -13804,9 +14064,9 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
 }
 function calcPeriodSliceMetrics(dStart, dEnd, svFilter) {
   const { allDates, ref, leads, calls, visits, consents } = STATE.data;
-  const activeDates = outboundDates(STATE.data).filter(d => d >= dStart && d <= dEnd);
+  const activeDates = comparisonDates(STATE.data).filter(d => d >= dStart && d <= dEnd);
   const daysCount = activeDates.length || 1;
-  const emps = Object.values(ref.vmtp).filter(e => String(e.status || '').toLowerCase() === 'штатный' && (svFilter === 'ALL' || (e.sv || 'Без группы') === svFilter));
+  const emps = Object.values(ref.vmtp).filter(e => svFilter === 'ALL' || (e.sv || 'Без группы') === svFilter);
   const empNames = new Set(emps.map(e => e.name));
   const fCalls = (typeof filterCallsList === 'function') ? filterCallsList : (arr => arr);
   const pLeads = leads.filter(x => x.date >= dStart && x.date <= dEnd && (svFilter === 'ALL' || empNames.has(x.staff)));
@@ -13820,10 +14080,10 @@ function calcPeriodSliceMetrics(dStart, dEnd, svFilter) {
 }
 function renderOutboundCompare() {
   if (!STATE.data) return;
-  const dates = (STATE.data.allDates || []).filter(d => (STATE.data.calls || []).some(c => c.date === d && c.dept === 'ВМТП' && c.status !== 'Пропущенный звонок'));
+  const dates = comparisonDates(STATE.data);
   if (dates.length < 2) { document.getElementById('tabContent').innerHTML = '<div class="section-card" style="padding:24px;">Недостаточно рабочих дней для сравнения.</div>'; return; }
   if (!STATE.cmp) { const mid = Math.floor(dates.length / 2); STATE.cmp = { p1Start: dates.at(0), p1End: dates[mid - 1], p2Start: dates[mid], p2End: dates.at(-1), sv: 'ALL', perDay: false }; }
-  const c = STATE.cmp, svList = [...new Set(Object.values(STATE.data.ref.vmtp).filter(e => String(e.status || '').toLowerCase() === 'штатный').map(e => e.sv || 'Без группы'))].sort();
+  const c = STATE.cmp, svList = [...new Set(Object.values(STATE.data.ref.vmtp).map(e => e.sv || 'Без группы'))].sort();
   const m1 = calcPeriodSliceMetrics(c.p1Start, c.p1End, c.sv), m2 = calcPeriodSliceMetrics(c.p2Start, c.p2End, c.sv);
   const div1 = c.perDay ? m1.daysCount : 1, div2 = c.perDay ? m2.daysCount : 1;
   const fCalls = (typeof filterCallsList === 'function') ? filterCallsList : (arr => arr);
@@ -13832,6 +14092,19 @@ function renderOutboundCompare() {
   const v1Cold = m1.cold / div1, v2Cold = m2.cold / div2, v1Liq = m1.liq / div1, v2Liq = m2.liq / div2, v1Ans = m1.ans / div1, v2Ans = m2.ans / div2, v1Cons = m1.cons / div1, v2Cons = m2.cons / div2, v1Vis = m1.vis / div1, v2Vis = m2.vis / div2, v1Deals = m1.deals / div1, v2Deals = m2.deals / div2;
   const dateOpts = (sel) => dates.map(d => '<option value="' + d + '"' + (d === sel ? ' selected' : '') + '>' + fmtDate(d) + '</option>').join('');
   const groups = (c.sv === 'ALL' ? svList : [c.sv]);
+  const empSet = new Set(m2.emps.map(e => e.name));
+  const assigned = x => empSet.has(x.staff);
+  const whole = (start, end) => start <= dates[0] && end >= dates.at(-1);
+  const rates = (include) => [
+    conversionByStaff(STATE.data, include, c.p1Start, c.p1End, whole(c.p1Start, c.p1End)),
+    conversionByStaff(STATE.data, include, c.p2Start, c.p2End, whole(c.p2Start, c.p2End))
+  ];
+  const [first, second] = rates(assigned);
+  const forTeam = (map, team) => comparisonRate(team.map(e => map.get(e.name)).filter(Boolean));
+  const missing = '<span title="Доработки учитываются только за весь отчёт.">—</span>';
+  const rateText = value => value === null ? missing : value.toFixed(1) + '%';
+  const rateCells = (a, b) => rateText(a) + '</td><td>' + rateText(b) + '</td><td>' +
+    (a === null || b === null ? missing : fmtDelta(a, b, true));
   const rowsHtml = groups.map(sv => {
     const g1 = calcPeriodSliceMetrics(c.p1Start, c.p1End, sv), g2 = calcPeriodSliceMetrics(c.p2Start, c.p2End, sv), gd1 = c.perDay ? g1.daysCount : 1, gd2 = c.perDay ? g2.daysCount : 1;
     const empRows = g2.emps.map(emp => {
@@ -13846,7 +14119,7 @@ function renderOutboundCompare() {
       const eLP1 = eCold1 > 0 ? (eLiq1 / eCold1) * 100 : 0, eLP2 = eCold2 > 0 ? (eLiq2 / eCold2) * 100 : 0;
       const eCP1 = eA1 > 0 ? (eC1 / eA1) * 100 : 0, eCP2 = eA2 > 0 ? (eC2 / eA2) * 100 : 0;
       const eDP1 = eC1 > 0 ? (eV1 / eC1) * 100 : 0, eDP2 = eC2 > 0 ? (eV2 / eC2) * 100 : 0;
-      const eVP1 = eLiq1 > 0 ? (eV1 / eLiq1) * 100 : 0, eVP2 = eLiq2 > 0 ? (eV2 / eLiq2) * 100 : 0;
+      const [eVP1, eVP2] = [forTeam(first, [emp]), forTeam(second, [emp])];
       return '<tr><td style="text-align:left;padding-left:22px;font-weight:600;">' + escapeHtml(emp.name) + '</td>' +
         '<td>' + fmtVal(eCold1) + '</td><td>' + fmtVal(eCold2) + '</td><td>' + fmtDelta(eCold1, eCold2) + '</td>' +
         '<td>' + fmtVal(eLiq1) + '</td><td>' + fmtVal(eLiq2) + '</td><td>' + fmtDelta(eLiq1, eLiq2) + '</td>' +
@@ -13857,12 +14130,12 @@ function renderOutboundCompare() {
         '<td style="border-left:2px solid #e2e8f0;"><b>' + fmtVal(eV1) + '</b></td><td><b>' + fmtVal(eV2) + '</b></td><td>' + fmtPairBars(eV1, eV2) + '</td><td>' + fmtDelta(eV1, eV2) + '</td>' +
         '<td>' + fmtVal(eD1) + '</td><td>' + fmtVal(eD2) + '</td><td>' + fmtDelta(eD1, eD2) + '</td>' +
         '<td>' + eDP1.toFixed(1) + '%</td><td>' + eDP2.toFixed(1) + '%</td><td>' + fmtDelta(eDP1, eDP2, true) + '</td>' +
-        '<td>' + eVP1.toFixed(1) + '%</td><td>' + eVP2.toFixed(1) + '%</td><td>' + fmtDelta(eVP1, eVP2, true) + '</td></tr>';
+        '<td>' + rateCells(eVP1, eVP2) + '</td></tr>';
     }).join('');
     const gLP1 = g1.cold > 0 ? (g1.liq / g1.cold) * 100 : 0, gLP2 = g2.cold > 0 ? (g2.liq / g2.cold) * 100 : 0;
     const gCP1 = g1.ans > 0 ? (g1.cons / g1.ans) * 100 : 0, gCP2 = g2.ans > 0 ? (g2.cons / g2.ans) * 100 : 0;
     const gDP1 = g1.cons > 0 ? (g1.vis / g1.cons) * 100 : 0, gDP2 = g2.cons > 0 ? (g2.vis / g2.cons) * 100 : 0;
-    const gVP1 = g1.liq > 0 ? (g1.vis / g1.liq) * 100 : 0, gVP2 = g2.liq > 0 ? (g2.vis / g2.liq) * 100 : 0;
+    const [gVP1, gVP2] = [forTeam(first, g1.emps), forTeam(second, g2.emps)];
     return '<tr style="background:#f8fafc;font-weight:700;"><td style="text-align:left;">Группа: ' + escapeHtml(sv) + ' (' + g2.emps.length + ' чел.)</td>' +
       '<td>' + fmtVal(g1.cold/gd1) + '</td><td>' + fmtVal(g2.cold/gd2) + '</td><td>' + fmtDelta(g1.cold/gd1, g2.cold/gd2) + '</td>' +
       '<td>' + fmtVal(g1.liq/gd1) + '</td><td>' + fmtVal(g2.liq/gd2) + '</td><td>' + fmtDelta(g1.liq/gd1, g2.liq/gd2) + '</td>' +
@@ -13873,7 +14146,7 @@ function renderOutboundCompare() {
       '<td style="border-left:2px solid #cbd5e1;">' + fmtVal(g1.vis/gd1) + '</td><td>' + fmtVal(g2.vis/gd2) + '</td><td>' + fmtPairBars(g1.vis/gd1, g2.vis/gd2) + '</td><td>' + fmtDelta(g1.vis/gd1, g2.vis/gd2) + '</td>' +
       '<td>' + fmtVal(g1.deals/gd1) + '</td><td>' + fmtVal(g2.deals/gd2) + '</td><td>' + fmtDelta(g1.deals/gd1, g2.deals/gd2) + '</td>' +
       '<td>' + gDP1.toFixed(1) + '%</td><td>' + gDP2.toFixed(1) + '%</td><td>' + fmtDelta(gDP1, gDP2, true) + '</td>' +
-      '<td>' + gVP1.toFixed(1) + '%</td><td>' + gVP2.toFixed(1) + '%</td><td>' + fmtDelta(gVP1, gVP2, true) + '</td></tr>' + empRows;
+      '<td>' + rateCells(gVP1, gVP2) + '</td></tr>' + empRows;
   }).join('');
   const svOpts = svList.map(s => '<option value="' + escapeHtml(s) + '"' + (c.sv === s ? ' selected' : '') + '>' + escapeHtml(s) + '</option>').join('');
   const fBar = '<div class="filters-card" style="flex-wrap:wrap;gap:14px;align-items:flex-end;">' +
@@ -13895,20 +14168,21 @@ function renderOutboundCompare() {
   const totLP1 = v1Cold > 0 ? (v1Liq / v1Cold) * 100 : 0, totLP2 = v2Cold > 0 ? (v2Liq / v2Cold) * 100 : 0;
   const totCP1 = v1Ans > 0 ? (v1Cons / v1Ans) * 100 : 0, totCP2 = v2Ans > 0 ? (v2Cons / v2Ans) * 100 : 0;
   const totDP1 = v1Cons > 0 ? (v1Vis / v1Cons) * 100 : 0, totDP2 = v2Cons > 0 ? (v2Vis / v2Cons) * 100 : 0;
-  const totVP1 = v1Liq > 0 ? (v1Vis / v1Liq) * 100 : 0, totVP2 = v2Liq > 0 ? (v2Vis / v2Liq) * 100 : 0;
+  const [totVP1, totVP2] = [comparisonRate([...first.values()]), comparisonRate([...second.values()])];
   const mkTh = (txt, cs, st) => '<th' + (cs ? ' colspan="' + cs + '"' : '') + (st ? ' style="' + st + '"' : '') + '>' + txt + '</th>';
   const mkSub3 = (st) => mkTh('П1',0,st) + mkTh('П2') + mkTh('Δ');
   const mkSub4 = (st) => mkTh('П1',0,st) + mkTh('П2') + mkTh('Шкала') + mkTh('Δ');
   const eH1 = '<th rowspan="2" style="text-align:left;">Группа / Сотрудник</th>' + mkTh('Холодные',3) + mkTh('Ликвидные',3) + mkTh('% Ликвидн.',3) + mkTh('Отвеч. (≥40с)',3) + mkTh('Согласия',3) + mkTh('Конв. в согл. %',3) + mkTh('Визиты (П1 vs П2)',4,'border-left:2px solid #cbd5e1;') + mkTh('Сделки',3) + mkTh('Доезжаемость %',3) + mkTh('Чистая конв. %',3);
   const eH2 = mkSub3() + mkSub3() + mkSub3() + mkSub3() + mkSub3() + mkSub3() + mkSub4('border-left:2px solid #cbd5e1;') + mkSub3() + mkSub3() + mkSub3();
-  const eTot = '<tr style="background:#fff1f2;font-weight:800;"><td style="text-align:left;">ИТОГО ПО ВЫБОРКЕ</td><td>' + fmtVal(v1Cold) + '</td><td>' + fmtVal(v2Cold) + '</td><td>' + fmtDelta(v1Cold, v2Cold) + '</td><td>' + fmtVal(v1Liq) + '</td><td>' + fmtVal(v2Liq) + '</td><td>' + fmtDelta(v1Liq, v2Liq) + '</td><td>' + totLP1.toFixed(1) + '%</td><td>' + totLP2.toFixed(1) + '%</td><td>' + fmtDelta(totLP1, totLP2, true) + '</td><td>' + fmtVal(v1Ans) + '</td><td>' + fmtVal(v2Ans) + '</td><td>' + fmtDelta(v1Ans, v2Ans) + '</td><td>' + fmtVal(v1Cons) + '</td><td>' + fmtVal(v2Cons) + '</td><td>' + fmtDelta(v1Cons, v2Cons) + '</td><td>' + totCP1.toFixed(1) + '%</td><td>' + totCP2.toFixed(1) + '%</td><td>' + fmtDelta(totCP1, totCP2, true) + '</td><td style="border-left:2px solid #cbd5e1;">' + fmtVal(v1Vis) + '</td><td>' + fmtVal(v2Vis) + '</td><td>' + fmtPairBars(v1Vis, v2Vis) + '</td><td>' + fmtDelta(v1Vis, v2Vis) + '</td><td>' + fmtVal(v1Deals) + '</td><td>' + fmtVal(v2Deals) + '</td><td>' + fmtDelta(v1Deals, v2Deals) + '</td><td>' + totDP1.toFixed(1) + '%</td><td>' + totDP2.toFixed(1) + '%</td><td>' + fmtDelta(totDP1, totDP2, true) + '</td><td>' + totVP1.toFixed(1) + '%</td><td>' + totVP2.toFixed(1) + '%</td><td>' + fmtDelta(totVP1, totVP2, true) + '</td></tr>';
+  const eTot = '<tr style="background:#fff1f2;font-weight:800;"><td style="text-align:left;">ИТОГО ПО ВЫБОРКЕ</td><td>' + fmtVal(v1Cold) + '</td><td>' + fmtVal(v2Cold) + '</td><td>' + fmtDelta(v1Cold, v2Cold) + '</td><td>' + fmtVal(v1Liq) + '</td><td>' + fmtVal(v2Liq) + '</td><td>' + fmtDelta(v1Liq, v2Liq) + '</td><td>' + totLP1.toFixed(1) + '%</td><td>' + totLP2.toFixed(1) + '%</td><td>' + fmtDelta(totLP1, totLP2, true) + '</td><td>' + fmtVal(v1Ans) + '</td><td>' + fmtVal(v2Ans) + '</td><td>' + fmtDelta(v1Ans, v2Ans) + '</td><td>' + fmtVal(v1Cons) + '</td><td>' + fmtVal(v2Cons) + '</td><td>' + fmtDelta(v1Cons, v2Cons) + '</td><td>' + totCP1.toFixed(1) + '%</td><td>' + totCP2.toFixed(1) + '%</td><td>' + fmtDelta(totCP1, totCP2, true) + '</td><td style="border-left:2px solid #cbd5e1;">' + fmtVal(v1Vis) + '</td><td>' + fmtVal(v2Vis) + '</td><td>' + fmtPairBars(v1Vis, v2Vis) + '</td><td>' + fmtDelta(v1Vis, v2Vis) + '</td><td>' + fmtVal(v1Deals) + '</td><td>' + fmtVal(v2Deals) + '</td><td>' + fmtDelta(v1Deals, v2Deals) + '</td><td>' + totDP1.toFixed(1) + '%</td><td>' + totDP2.toFixed(1) + '%</td><td>' + fmtDelta(totDP1, totDP2, true) + '</td><td>' + rateCells(totVP1, totVP2) + '</td></tr>';
   const tCard = '<div class="section-card"><div class="section-header"><h3>Сравнительная таблица по группам и сотрудникам (' + (c.perDay ? 'в среднем за 1 день' : 'суммарно за период') + ')</h3><span style="font-size:12px;color:var(--text-muted);">Период 1: <b>' + fmtDate(c.p1Start) + '–' + fmtDate(c.p1End) + '</b> (' + m1.daysCount + ' дн.) • Период 2: <b>' + fmtDate(c.p2Start) + '–' + fmtDate(c.p2End) + '</b> (' + m2.daysCount + ' дн.)</span></div><div class="table-wrap staff-table"><table><thead><tr>' + eH1 + '</tr><tr>' + eH2 + '</tr></thead><tbody>' + eTot + rowsHtml + '</tbody></table></div></div>';
-  const empSet = new Set(m2.emps.map(e => e.name));
   const normSal = (r) => { const s = String(r || '').trim(); if (!s || s.toUpperCase() === 'ПУСТО') return ''; return /дц/i.test(s) ? 'ДЦ' : s; };
   const planSalons = (STATE.data.ref.regionPlans || []).map(rp => normSal(rp.region || rp.name)).filter(Boolean);
   const dataSalons = [...STATE.data.leads.map(x => normSal(x.region)), ...STATE.data.consents.map(x => normSal(x.region)), ...STATE.data.visits.map(x => normSal(x.region))].filter(Boolean);
   const salonNames = [...new Set([...planSalons, ...dataSalons])];
   let totSCold1 = 0, totSCold2 = 0, totSL1 = 0, totSL2 = 0, totSC1 = 0, totSC2 = 0, totSV1 = 0, totSV2 = 0, totSD1 = 0, totSD2 = 0;
+  const salonRates = salon => rates(x => assigned(x) && (salon ? normSal(x.region) === salon : Boolean(normSal(x.region))))
+    .map(map => comparisonRate([...map.values()]));
   const salonRowsHtml = salonNames.map(sal => {
     const sCold1 = STATE.data.leads.filter(x => normSal(x.region) === sal && x.date >= c.p1Start && x.date <= c.p1End && (c.sv === 'ALL' || empSet.has(x.staff))).length / div1;
     const sCold2 = STATE.data.leads.filter(x => normSal(x.region) === sal && x.date >= c.p2Start && x.date <= c.p2End && (c.sv === 'ALL' || empSet.has(x.staff))).length / div2;
@@ -13923,17 +14197,21 @@ function renderOutboundCompare() {
     totSCold1 += sCold1; totSCold2 += sCold2; totSL1 += sL1; totSL2 += sL2; totSC1 += sC1; totSC2 += sC2; totSV1 += sV1; totSV2 += sV2; totSD1 += sD1; totSD2 += sD2;
     const lPct1 = sCold1 > 0 ? (sL1 / sCold1) * 100 : 0, lPct2 = sCold2 > 0 ? (sL2 / sCold2) * 100 : 0;
     const dPct1 = sC1 > 0 ? (sV1 / sC1) * 100 : 0, dPct2 = sC2 > 0 ? (sV2 / sC2) * 100 : 0;
-    const vPct1 = sL1 > 0 ? (sV1 / sL1) * 100 : 0, vPct2 = sL2 > 0 ? (sV2 / sL2) * 100 : 0;
-    return '<tr><td style="text-align:left;font-weight:600;">' + escapeHtml(sal) + '</td><td>' + fmtVal(sCold1) + '</td><td>' + fmtVal(sCold2) + '</td><td>' + fmtDelta(sCold1, sCold2) + '</td><td>' + fmtVal(sL1) + '</td><td>' + fmtVal(sL2) + '</td><td>' + fmtDelta(sL1, sL2) + '</td><td>' + lPct1.toFixed(1) + '%</td><td>' + lPct2.toFixed(1) + '%</td><td>' + fmtDelta(lPct1, lPct2, true) + '</td><td>' + fmtVal(sC1) + '</td><td>' + fmtVal(sC2) + '</td><td>' + fmtDelta(sC1, sC2) + '</td><td style="border-left:2px solid #e2e8f0;"><b>' + fmtVal(sV1) + '</b></td><td><b>' + fmtVal(sV2) + '</b></td><td>' + fmtPairBars(sV1, sV2) + '</td><td>' + fmtDelta(sV1, sV2) + '</td><td style="border-left:2px solid #cbd5e1;">' + fmtVal(sD1) + '</td><td>' + fmtVal(sD2) + '</td><td>' + fmtDelta(sD1, sD2) + '</td><td>' + dPct1.toFixed(1) + '%</td><td>' + dPct2.toFixed(1) + '%</td><td>' + fmtDelta(dPct1, dPct2, true) + '</td><td>' + vPct1.toFixed(1) + '%</td><td>' + vPct2.toFixed(1) + '%</td><td>' + fmtDelta(vPct1, vPct2, true) + '</td></tr>';
+    const [vPct1, vPct2] = salonRates(sal);
+    return '<tr><td style="text-align:left;font-weight:600;">' + escapeHtml(sal) + '</td><td>' + fmtVal(sCold1) + '</td><td>' + fmtVal(sCold2) + '</td><td>' + fmtDelta(sCold1, sCold2) + '</td><td>' + fmtVal(sL1) + '</td><td>' + fmtVal(sL2) + '</td><td>' + fmtDelta(sL1, sL2) + '</td><td>' + lPct1.toFixed(1) + '%</td><td>' + lPct2.toFixed(1) + '%</td><td>' + fmtDelta(lPct1, lPct2, true) + '</td><td>' + fmtVal(sC1) + '</td><td>' + fmtVal(sC2) + '</td><td>' + fmtDelta(sC1, sC2) + '</td><td style="border-left:2px solid #e2e8f0;"><b>' + fmtVal(sV1) + '</b></td><td><b>' + fmtVal(sV2) + '</b></td><td>' + fmtPairBars(sV1, sV2) + '</td><td>' + fmtDelta(sV1, sV2) + '</td><td style="border-left:2px solid #cbd5e1;">' + fmtVal(sD1) + '</td><td>' + fmtVal(sD2) + '</td><td>' + fmtDelta(sD1, sD2) + '</td><td>' + dPct1.toFixed(1) + '%</td><td>' + dPct2.toFixed(1) + '%</td><td>' + fmtDelta(dPct1, dPct2, true) + '</td><td>' + rateCells(vPct1, vPct2) + '</td></tr>';
   }).join('');
   const totSLPct1 = totSCold1 > 0 ? (totSL1 / totSCold1) * 100 : 0, totSLPct2 = totSCold2 > 0 ? (totSL2 / totSCold2) * 100 : 0;
   const totDPct1 = totSC1 > 0 ? (totSV1 / totSC1) * 100 : 0, totDPct2 = totSC2 > 0 ? (totSV2 / totSC2) * 100 : 0;
-  const totSVPct1 = totSL1 > 0 ? (totSV1 / totSL1) * 100 : 0, totSVPct2 = totSL2 > 0 ? (totSV2 / totSL2) * 100 : 0;
+  const [totSVPct1, totSVPct2] = salonRates();
   const sH1 = '<th rowspan="2" style="text-align:left;">Автосалон</th>' + mkTh('Холодные',3) + mkTh('Ликвидные',3) + mkTh('% Ликвидн.',3) + mkTh('Согласия',3) + mkTh('Визиты (П1 vs П2)',4,'border-left:2px solid #cbd5e1;') + mkTh('Сделки',3,'border-left:2px solid #cbd5e1;') + mkTh('Доезжаемость %',3) + mkTh('Чистая конв. %',3);
   const sH2 = mkSub3() + mkSub3() + mkSub3() + mkSub3() + mkSub4('border-left:2px solid #cbd5e1;') + mkSub3('border-left:2px solid #cbd5e1;') + mkSub3() + mkSub3();
-  const sTot = '<tr style="background:#fff1f2;font-weight:800;"><td style="text-align:left;">ИТОГО ПО САЛОНАМ</td><td>' + fmtVal(totSCold1) + '</td><td>' + fmtVal(totSCold2) + '</td><td>' + fmtDelta(totSCold1, totSCold2) + '</td><td>' + fmtVal(totSL1) + '</td><td>' + fmtVal(totSL2) + '</td><td>' + fmtDelta(totSL1, totSL2) + '</td><td>' + totSLPct1.toFixed(1) + '%</td><td>' + totSLPct2.toFixed(1) + '%</td><td>' + fmtDelta(totSLPct1, totSLPct2, true) + '</td><td>' + fmtVal(totSC1) + '</td><td>' + fmtVal(totSC2) + '</td><td>' + fmtDelta(totSC1, totSC2) + '</td><td style="border-left:2px solid #cbd5e1;">' + fmtVal(totSV1) + '</td><td>' + fmtVal(totSV2) + '</td><td>' + fmtPairBars(totSV1, totSV2) + '</td><td>' + fmtDelta(totSV1, totSV2) + '</td><td style="border-left:2px solid #cbd5e1;">' + fmtVal(totSD1) + '</td><td>' + fmtVal(totSD2) + '</td><td>' + fmtDelta(totSD1, totSD2) + '</td><td>' + totDPct1.toFixed(1) + '%</td><td>' + totDPct2.toFixed(1) + '%</td><td>' + fmtDelta(totDPct1, totDPct2, true) + '</td><td>' + totSVPct1.toFixed(1) + '%</td><td>' + totSVPct2.toFixed(1) + '%</td><td>' + fmtDelta(totSVPct1, totSVPct2, true) + '</td></tr>';
+  const sTot = '<tr style="background:#fff1f2;font-weight:800;"><td style="text-align:left;">ИТОГО ПО САЛОНАМ</td><td>' + fmtVal(totSCold1) + '</td><td>' + fmtVal(totSCold2) + '</td><td>' + fmtDelta(totSCold1, totSCold2) + '</td><td>' + fmtVal(totSL1) + '</td><td>' + fmtVal(totSL2) + '</td><td>' + fmtDelta(totSL1, totSL2) + '</td><td>' + totSLPct1.toFixed(1) + '%</td><td>' + totSLPct2.toFixed(1) + '%</td><td>' + fmtDelta(totSLPct1, totSLPct2, true) + '</td><td>' + fmtVal(totSC1) + '</td><td>' + fmtVal(totSC2) + '</td><td>' + fmtDelta(totSC1, totSC2) + '</td><td style="border-left:2px solid #cbd5e1;">' + fmtVal(totSV1) + '</td><td>' + fmtVal(totSV2) + '</td><td>' + fmtPairBars(totSV1, totSV2) + '</td><td>' + fmtDelta(totSV1, totSV2) + '</td><td style="border-left:2px solid #cbd5e1;">' + fmtVal(totSD1) + '</td><td>' + fmtVal(totSD2) + '</td><td>' + fmtDelta(totSD1, totSD2) + '</td><td>' + totDPct1.toFixed(1) + '%</td><td>' + totDPct2.toFixed(1) + '%</td><td>' + fmtDelta(totDPct1, totDPct2, true) + '</td><td>' + rateCells(totSVPct1, totSVPct2) + '</td></tr>';
   const sCard = '<div class="section-card" style="margin-top:20px;"><div class="section-header"><h3>Сравнительная таблица по автосалонам (' + (c.perDay ? 'в среднем за 1 день' : 'суммарно за период') + ')</h3><span style="font-size:12px;color:var(--text-muted);">Полная воронка по дилерским центрам</span></div><div class="table-wrap staff-table"><table><thead><tr>' + sH1 + '</tr><tr>' + sH2 + '</tr></thead><tbody>' + sTot + salonRowsHtml + '</tbody></table></div></div>';
-  document.getElementById('tabContent').innerHTML = fBar + kGrid + tCard + sCard;
+  document.getElementById('tabContent').innerHTML = fBar + kGrid +
+    '<p>Чистая конверсия учитывает всех сотрудников выбранной группы. Из ликвидных вычитаются все доработки отчёта, из визитов без повторных — доработки со статусом «Визит». Визиты без сотрудника в расчёт не входят.</p>' +
+    (STATE.data.fixes.some(assigned) && (!whole(c.p1Start, c.p1End) || !whole(c.p2Start, c.p2End))
+      ? '<div class="section-card">Доработки учитываются за весь отчёт. При выборе части периода прочерк означает, что для этой строки есть доработки и точную чистую конверсию за часть периода рассчитать нельзя.</div>' : '') +
+    tCard + sCard;
   if (!STATE.cmpCols || STATE.cmpCols.liqPct === undefined) STATE.cmpCols = { cold: true, liq: true, liqPct: false, ans: true, cons: true, consPct: false, vis: true, deals: true, doezd: true, convPct: true };
   const cc = STATE.cmpCols, colKeys = [['cold','Холодные'],['liq','Ликвидные'],['liqPct','% Ликвидности'],['ans','Отвеч. (≥40с)'],['cons','Согласия'],['consPct','Конв. в согл. %'],['vis','Визиты'],['deals','Сделки'],['doezd','Доезжаемость %'],['convPct','Чистая конв. %']];
   const colBar = document.createElement('div'); colBar.className = 'filters-card'; colBar.style.cssText = 'padding:10px 16px;margin-top:-6px;margin-bottom:16px;align-items:center;gap:8px;flex-wrap:wrap;';
