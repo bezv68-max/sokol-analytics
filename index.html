@@ -2163,7 +2163,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
               <g fill="#354455"><circle cx="12" cy="21" r="1.1"/><circle cx="20" cy="20" r="1.1"/></g>
               <ellipse cx="16" cy="23" rx="2.4" ry="1.7" fill="#d78d77"/>
             </svg>
-          </button><span class="report-version" title="Версия отчёта">v1.8.1</span></div>
+          </button><span class="report-version" title="Версия отчёта">v1.9.0</span></div>
         <h1>Аналитический отчёт колл-центра</h1>
       </div>
     </div>
@@ -4875,6 +4875,13 @@ re2js/build/index.js:
 
     function cleanStr(v) { return String(v || '').trim(); }
 
+    function normalizeService(value) {
+      const name = cleanStr(value);
+      const key = name.replace(/[\s_–—-]+/g, ' ');
+      return /^комиссия (?:на )?выход(?:ные|ной|ного дня|ных дней)$/i.test(key)
+        ? 'Комиссия выходные' : name;
+    }
+
     function toNum(v) {
 
       if (typeof v === 'number') return isNaN(v) ? 0 : v;
@@ -5251,9 +5258,9 @@ re2js/build/index.js:
 
           status: cleanStr(cell(r, 9)),
 
-          serviceSalon: cleanStr(cell(r, 8)),
+          serviceSalon: normalizeService(cell(r, 8)),
 
-          serviceKc: cleanStr(cell(r, 17))
+          serviceKc: normalizeService(cell(r, 17))
 
         });
 
@@ -5283,7 +5290,7 @@ re2js/build/index.js:
         const consent = {
           staff,
           region: normRegion(cell(r, 19)),
-          service: cleanStr(cell(r, 17))
+          service: normalizeService(cell(r, 17))
         };
 
         if (date) {
@@ -5429,11 +5436,11 @@ re2js/build/index.js:
       }
       events('Лиды', (report, entry, row) => report.leads.push({...entry, isLiquid: row[3] === 'Ликвид'}));
       events('Визиты', (report, entry, row) => report.visits.push({...entry, isUnassigned: !entry.staff,
-        visitType: row[3], status: row[4], serviceSalon: row[5], serviceKc: row[6]}));
+        visitType: row[3], status: row[4], serviceSalon: normalizeService(row[5]), serviceKc: normalizeService(row[6])}));
       events('Согласия', (report, entry, row) => {
         if (!['Салон', 'Сотрудник'].includes(row[3])) invalid('Согласия');
         const list = row[3] === 'Салон' ? report.salonConsents : report.consents;
-        list.push({...entry, service: row[4]});
+        list.push({...entry, service: normalizeService(row[4])});
       });
       events('Доработки', (report, entry, row) => report.fixes.push({staff: entry.staff, region: entry.region, status: row[3]}));
       const reports = [...months.values()];
@@ -9214,7 +9221,8 @@ re2js/build/index.js:
 
           const normSvc = (val) => {
 
-            const s = String(val || '').trim();
+            // Ранее сохранённые облачные отчёты могут содержать разные названия.
+            const s = normalizeService(val);
 
             return (!s || s === '-' || s === '—') ? 'Не указана' : s;
 
@@ -9314,9 +9322,11 @@ re2js/build/index.js:
 
                     <th class="col-sep">Доля согл.</th>
 
-                    <th>Визиты по услуге</th>
+                    <th>Визиты по услуге КЦ</th>
 
-                    <th class="col-sep">Доезд по услуге</th>
+                    <th class="col-sep">Доезд по услуге КЦ</th>
+
+                    <th>Визиты по услуге салона</th>
 
                     <th style="text-align:left;">На какую услугу поменяли в салоне</th>
 
@@ -9362,6 +9372,8 @@ re2js/build/index.js:
 
                       <td class="col-sep" style="color:${doezdPct >= 50 ? '#059669' : '#52525b'};font-weight:600;">${r.cons > 0 ? doezdPct.toFixed(1) + '%' : '—'}</td>
 
+                      <td><b>${numFmt(r.visSalon)}</b></td>
+
                       <td style="text-align:left;white-space:normal;">
 
                         ${r.diffCnt > 0 ? `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><b style="color:#be123c;">${numFmt(r.diffCnt)}:</b>${Array.from(r.diffTargets.entries()).sort((a,b)=>b[1]-a[1]).map(([k,cnt])=>`<span style="background:#fff1f2;border:1px solid #fecdd3;color:#881337;padding:1px 6px;border-radius:5px;font-size:11px;white-space:nowrap;">${escapeHtml(r.name)} → <b>${escapeHtml(k)}</b> (${cnt})</span>`).join('')}</div>` : '<span style="color:#94a3b8;">Без изменений</span>'}
@@ -9372,7 +9384,7 @@ re2js/build/index.js:
 
                     </tr>`;
 
-                  }).join('') : '<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:16px;">Нет данных по услугам за выбранный период</td></tr>'}
+                  }).join('') : '<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:16px;">Нет данных по услугам за выбранный период</td></tr>'}
 
                 </tbody>
 
@@ -9390,6 +9402,8 @@ re2js/build/index.js:
 
                     <td class="col-sep">${totC > 0 ? ((totVK / totC) * 100).toFixed(1) + '%' : '—'}</td>
 
+                    <td>${numFmt(totVK)}</td>
+
                     <td style="text-align:left;color:${totalDiffAll > 0 ? '#be123c' : '#18181b'};">Всего изменений: ${numFmt(totalDiffAll)}</td>
 
                     <td>${totVK > 0 ? totDiffPct.toFixed(1) + '%' : '0.0%'}</td>
@@ -9404,7 +9418,7 @@ re2js/build/index.js:
 
             <div style="margin-top:10px;padding-top:8px;border-top:1px dashed #e2e8f0;font-size:11.5px;color:#64748b;line-height:1.45;">
 
-              • <b>Визиты по услуге:</b> первичные визиты за отработанные дни в разрезе услуги, на которую пригласил оператор КЦ • <b>Доезд по услуге:</b> отношение визитов по услуге к количеству согласий • <b>% различий:</b> доля приехавших по данной услуге клиентов, которым салон изменил услугу при визите.
+              • <b>Визиты по услуге КЦ:</b> первичные визиты за отработанные дни в разрезе услуги, на которую пригласил оператор КЦ • <b>Визиты по услуге салона</b> показывают те же визиты по фактической услуге в салоне • <b>Доезд по услуге КЦ:</b> отношение визитов по услуге к количеству согласий • <b>% различий:</b> доля приехавших по данной услуге клиентов, которым салон изменил услугу при визите.
 
             </div>
 
