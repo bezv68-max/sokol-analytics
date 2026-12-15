@@ -1793,7 +1793,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     .dw-controls small:not(:empty) { display:block; margin-top:6px; }
     .dw-result:not(:empty) { margin-top:12px; text-align:center; padding:10px; background:#ecf9f4; border-radius:12px; color:#0b634c; }
     #deerWardrobe .dw-result button { color:white; background:#08795b; padding:8px 12px; margin:3px 6px; }
-    .dw-collection { margin-top:20px; padding-top:18px; border-top:1px solid #e4e9f0; scroll-margin-top:86px; }
+    .dw-result + .dw-collection { margin-top:20px; padding-top:18px; border-top:1px solid #e4e9f0; scroll-margin-top:86px; }
+    .dw-packs:first-child { margin-top:0; }
     .dw-collection h3 { margin:0; font-size:17px; }
     .dw-filters { display:flex; flex-wrap:wrap; margin:12px 0 15px; gap:6px; }
     #deerWardrobe .dw-filters button { padding:8px 13px; background:#f1f4f8; color:#516179; }
@@ -1868,8 +1869,9 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       .winter-heading small { color:#58677c; margin-inline-start:auto; }
       .winter-heading { justify-content:flex-start; }
       .winter-play { width:30px; height:30px; padding:0; border:1px solid #c6d4dd; border-radius:50%; background:#f3f8fa; color:#254965; cursor:pointer; }
-      .winter-play:hover { background:#deebf1; }
-      .winter-play:focus-visible { outline:2px solid #247988; outline-offset:2px; }
+      .winter-collections { display:inline-flex; align-items:center; gap:7px; padding:0 12px; min-height:32px; border:1px solid #c6d4dd; border-radius:9px; background:#f3f8fa; color:#254965; font-family:inherit; font-size:13px; font-weight:600; cursor:pointer; }
+      .winter-heading button:hover { background:#deebf1; }
+      .winter-heading button:focus-visible { outline:2px solid #247988; outline-offset:2px; }
       .winter-frame { position:relative; isolation:isolate; background:radial-gradient(ellipse at 18% 105%,#51838a,transparent 60%),linear-gradient(115deg,#162d4b,#243e61 65%,#344968); color:white; }
       .winter-frame:before { content:""; position:absolute; inset:0; pointer-events:none; background-image:radial-gradient(1.5px 1.5px at 12px 16px,#fff 70%,transparent),radial-gradient(1px 1px at 45px 37px,#c2e4ee 70%,transparent); background-size:77px 59px,113px 83px; opacity:.65; animation:winter-snow 12s linear infinite; }
       @keyframes winter-snow { to { background-position:-231px 59px,-226px 83px; } }
@@ -2197,7 +2199,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
               <g fill="#354455"><circle cx="12" cy="21" r="1.1"/><circle cx="20" cy="20" r="1.1"/></g>
               <ellipse cx="16" cy="23" rx="2.4" ry="1.7" fill="#d78d77"/>
             </svg>
-          </button><span class="report-version" title="Версия отчёта">v1.11.0</span></div>
+          </button><span class="report-version" title="Версия отчёта">v1.12.2</span></div>
         <h1>Аналитический отчёт колл-центра</h1>
       </div>
     </div>
@@ -4566,6 +4568,11 @@ re2js/build/index.js:
         rows.reduce((n, r) => n + r.cleanLiq, 0), []);
     }
 
+    function countsAsVisit(row) {
+      // В архиве и старых облачных отчётах сохранён только тип визита.
+      return row.countAsVisit ?? (row.visitType !== 'Повторный визит');
+    }
+
     // Отбираем события независимо от наличия звонков. Ограничиваем вычеты по каждому МТП.
     function conversionByStaff(report, include, start, end, wholeReport = !start) {
       const buckets = new Map();
@@ -4576,7 +4583,7 @@ re2js/build/index.js:
       const inPeriod = row => !start || (row.date >= start && row.date <= end);
       for (const x of report.leads) if (x.isLiquid && inPeriod(x) && include(x)) bucket(x).liquid++;
       for (const x of report.visits) {
-        if (x.visitType !== 'Повторный визит' && inPeriod(x) && include(x)) bucket(x).visits++;
+        if (countsAsVisit(x) && inPeriod(x) && include(x)) bucket(x).visits++;
       }
       for (const x of report.fixes || []) {
         if (!include(x)) continue;
@@ -4679,7 +4686,7 @@ re2js/build/index.js:
       for (const visit of visits) {
         const day = byDate.get(visit.date);
         if (!day) continue;
-        if (visit.visitType !== 'Повторный визит') day.visits++;
+        if (countsAsVisit(visit)) day.visits++;
         if (visit.status === 'Сделка') day.deals++;
       }
       const activeDayRows = Array.from(byDate.values()).filter(r => r.totalCalls > 0 ||
@@ -5288,7 +5295,9 @@ re2js/build/index.js:
 
           region: regionVal,
 
-          visitType: cleanStr(cell(r, 6)),
+          ...(date < '2026-12-01'
+            ? { visitType: cleanStr(cell(r, 6)) }
+            : { countAsVisit: cleanStr(cell(r, 12)).toLowerCase() !== 'да' }),
 
           status: cleanStr(cell(r, 9)),
 
@@ -6487,10 +6496,11 @@ re2js/build/index.js:
         return pool[pool.length - 1];
       }
 
-      function draw(profile, type, balance, random = Math.random) {
+      function draw(profile, type, balance, random = Math.random, guaranteedId = null) {
         if (!Object.hasOwn(modes, type)) throw new Error('Неизвестный режим крутки');
         const mode = modes[type];
         if (!Number.isSafeInteger(balance) || balance < mode.cost) throw new Error('Недостаточно согласий');
+        if (guaranteedId) return applyDrop(profile, mode, byId.get(guaranteedId));
         const base = baseRarity(mode, random());
         return resolveDrop(profile, type, base, random);
       }
@@ -6500,7 +6510,11 @@ re2js/build/index.js:
         const pity = guarantee(profile);
         const rarity = base === 'legendary' ? base : pity || base;
         const wish = type === 'boosted' ? byId.get(profile.wishlistSkinId) : null;
-        const droppedSkin = pick(rarity, wish, random);
+        return applyDrop(profile, mode, pick(rarity, wish, random));
+      }
+
+      function applyDrop(profile, mode, droppedSkin) {
+        const { rarity } = droppedSkin;
         const isDuplicate = profile.unlockedSkins.includes(droppedSkin.id);
         const refundedAgreements = isDuplicate ? refunds[rarity] : 0;
         const updatedUserState = {
@@ -6568,6 +6582,7 @@ re2js/build/index.js:
       function normalize(data) {
         const unlockedSkins = [...new Set(Array.isArray(data.unlockedSkins) ? data.unlockedSkins.filter(known) : [])];
         return Object.freeze({
+          ...(data.kroshAwarded === true ? { kroshAwarded: true } : {}),
           spentAgreements: count(data.spentAgreements),
           bonusSpins: count(data.bonusSpins),
           unlockedSkins: Object.freeze(unlockedSkins),
@@ -6660,7 +6675,11 @@ re2js/build/index.js:
             if (!owner(s) || s.pending) throw new Error('Крутка недоступна');
             const now = performance.now();
             if (now < s.nextSpinAt) throw new Error('Подождите перед следующей круткой');
-            const result = deerRoulette.draw(s.data, type, balance(s));
+            const awardKrosh = s.report.activeYM === '2026-12' &&
+              s.employee.name === 'Олеся Трошина' && !s.data.kroshAwarded;
+            const result = deerRoulette.draw(s.data, type, balance(s), Math.random,
+              awardKrosh ? 'smesh-krosh' : null);
+            if (awardKrosh) result.updatedUserState.kroshAwarded = true;
             s.nextSpinAt = now + 500;
             const find = !result.isDuplicate && ['rare','legendary'].includes(result.droppedSkin.rarity)
               ? result.droppedSkin : null;
@@ -6682,13 +6701,30 @@ re2js/build/index.js:
       const queue = [];
       let month, unsubscribe, events = [], index = 0, rotation, toast, timer;
       let seen = new Set();
+      const day = 86400000;
+      const moscowOffset = 3 * 3600000;
+      let midnightTimer;
+
+      function todayStart() {
+        return Math.floor((Date.now() + moscowOffset) / day) * day - moscowOffset;
+      }
+
+      function refreshDay() {
+        clearTimeout(midnightTimer);
+        render();
+        midnightTimer = setTimeout(refreshDay, todayStart() + day - Date.now());
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (month && !document.hidden) refreshDay();
+      });
 
       function age(createdAt) {
+        if (createdAt < todayStart()) return 'вчера';
         const minutes = Math.floor((Date.now() - createdAt) / 60000);
         if (minutes < 1) return 'только что';
         if (minutes < 60) return timeFormat.format(-minutes,'minute');
-        if (minutes < 1440) return timeFormat.format(-Math.floor(minutes/60),'hour');
-        return timeFormat.format(-Math.floor(minutes/1440),'day');
+        return timeFormat.format(-Math.floor(minutes/60),'hour');
       }
 
       function describe(node, event) {
@@ -6705,6 +6741,9 @@ re2js/build/index.js:
       }
 
       function render() {
+        const yesterday = todayStart() - day;
+        events = events.filter(event => event.createdAt >= yesterday);
+        if (index >= events.length) index = 0;
         strip.hidden = !events.length;
         if (strip.hidden) return strip.replaceChildren();
         describe(strip, events[index]);
@@ -6754,11 +6793,14 @@ re2js/build/index.js:
 
       function receive(rows, since) {
         const fresh = [];
+        const now = Date.now();
+        const yesterday = todayStart() - day;
         events = [];
         for (const row of rows) {
+          if (!Number.isFinite(row.createdAt) || row.createdAt < yesterday || row.createdAt > now) continue;
           const skin = deerSkins.find(item => item.id === row.skinId);
           if (!skin || skin.rarity !== row.rarity || !['rare','legendary'].includes(row.rarity) ||
-              !Number.isFinite(row.createdAt) || typeof row.employeeName !== 'string' || !row.employeeName.trim()) continue;
+              typeof row.employeeName !== 'string' || !row.employeeName.trim()) continue;
           const event = { ...row, skin };
           events.push(event);
           if (!seen.has(row.id) && row.createdAt > since) fresh.push(event);
@@ -6782,7 +6824,7 @@ re2js/build/index.js:
         events = [];
         queue.length = 0;
         seen = new Set();
-        render();
+        refreshDay();
         const current = seen;
         const fail = error => {
           if (seen !== current) return;
@@ -7044,7 +7086,7 @@ re2js/build/index.js:
       const staff = employee ? null : new Set(Object.values(ref.vmtp).map(emp => emp.name));
       let actual = 0;
       for (const visit of visits) {
-        if (visit.visitType === 'Повторный визит') continue;
+        if (!countsAsVisit(visit)) continue;
         if (employee ? visit.staff === employee.name : dates.has(visit.date) && (visit.isUnassigned || staff.has(visit.staff))) actual++;
       }
       return { plan, actual };
@@ -8591,7 +8633,7 @@ re2js/build/index.js:
 
         const eVisitsAll = visits.filter(x => x.staff === emp.name);
 
-        const eVisits = eVisitsAll.filter(x => x.visitType !== 'Повторный визит').length;
+        const eVisits = eVisitsAll.filter(countsAsVisit).length;
 
         const eDeals = eVisitsAll.filter(x => x.status === 'Сделка').length;
 
@@ -8876,7 +8918,7 @@ re2js/build/index.js:
 
             cons: consents.filter(x => x.staff === target.name && x.date === d).length,
 
-            vis: dv.filter(x => x.visitType !== 'Повторный визит').length,
+            vis: dv.filter(countsAsVisit).length,
 
             deals: dv.filter(x => x.status === 'Сделка').length
 
@@ -8988,7 +9030,7 @@ re2js/build/index.js:
         remCalendarDays,
         kcTotals: {
           plan: employees.reduce((sum, emp) => sum + (emp.planVisits || 0), 0),
-          vis: visits.reduce((sum, visit) => sum + Number(names.has(visit.staff) && visit.visitType !== 'Повторный визит'), 0)
+          vis: visits.reduce((sum, visit) => sum + Number(names.has(visit.staff) && countsAsVisit(visit)), 0)
         }
       });
 
@@ -9058,7 +9100,7 @@ re2js/build/index.js:
 
         const rVisAll = visits.filter(x => activeSet.has(x.date) && x.region.toLowerCase() === regLow);
 
-        const rVis = rVisAll.filter(x => x.visitType !== 'Повторный визит').length;
+        const rVis = rVisAll.filter(countsAsVisit).length;
 
         const rDeals = rVisAll.filter(x => x.status === 'Сделка').length;
 
@@ -9240,7 +9282,7 @@ re2js/build/index.js:
 
           <div style="margin-top:10px;padding-top:8px;border-top:1px dashed #e2e8f0;font-size:11.5px;color:#64748b;line-height:1.45;">
 
-            • <b>Визиты:</b> учитываются только первичные визиты (без повторных) за отработанные дни • <b>Прогноз:</b> расчётное выполнение плана салона к концу месяца при сохранении текущей скорости.
+            • <b>Визиты:</b> до 1 декабря 2026 года исключаем «Повторный визит» в G, с этой даты — «Да» в M («Конверсия»). Сделки считаем независимо от этих отметок • <b>Прогноз:</b> расчётное выполнение плана салона к концу месяца при сохранении текущей скорости.
 
           </div>
 
@@ -9310,7 +9352,7 @@ re2js/build/index.js:
 
           const fCons = consents.filter(x => activeSet.has(x.date) && matchReg(x.region));
 
-          const fVis = visits.filter(x => activeSet.has(x.date) && x.visitType !== 'Повторный визит' && matchReg(x.region));
+          const fVis = visits.filter(x => activeSet.has(x.date) && countsAsVisit(x) && matchReg(x.region));
 
 
 
@@ -9513,7 +9555,7 @@ re2js/build/index.js:
 
             <div style="margin-top:10px;padding-top:8px;border-top:1px dashed #e2e8f0;font-size:11.5px;color:#64748b;line-height:1.45;">
 
-              • <b>Визиты по услуге КЦ:</b> первичные визиты за отработанные дни в разрезе услуги, на которую пригласил оператор КЦ • <b>Визиты по услуге салона</b> показывают те же визиты по фактической услуге в салоне • <b>Доезд по услуге КЦ:</b> отношение визитов по услуге к количеству согласий • <b>% различий:</b> доля приехавших по данной услуге клиентов, которым салон изменил услугу при визите.
+              • <b>Визиты по услуге КЦ:</b> учтённые визиты за отработанные дни в разрезе услуги, на которую пригласил оператор КЦ • <b>Визиты по услуге салона</b> показывают те же визиты по фактической услуге в салоне • <b>Доезд по услуге КЦ:</b> отношение визитов по услуге к количеству согласий • <b>% различий:</b> доля приехавших по данной услуге клиентов, которым салон изменил услугу при визите.
 
             </div>
 
@@ -9553,7 +9595,7 @@ re2js/build/index.js:
 
             } else {
 
-              return visits.filter(x => x.date === d && x.region.toLowerCase() === regLow && x.visitType !== 'Повторный визит').length;
+              return visits.filter(x => x.date === d && x.region.toLowerCase() === regLow && countsAsVisit(x)).length;
 
             }
 
@@ -9569,7 +9611,7 @@ re2js/build/index.js:
 
         const sCons = activeDatesList.map(d => consents.filter(x => x.date === d && x.region.toLowerCase() === regLow).length);
 
-        const sVis = activeDatesList.map(d => visits.filter(x => x.date === d && x.region.toLowerCase() === regLow && x.visitType !== 'Повторный визит').length);
+        const sVis = activeDatesList.map(d => visits.filter(x => x.date === d && x.region.toLowerCase() === regLow && countsAsVisit(x)).length);
 
         const sDeals = activeDatesList.map(d => visits.filter(x => x.date === d && x.region.toLowerCase() === regLow && x.status === 'Сделка').length);
 
@@ -10077,7 +10119,7 @@ re2js/build/index.js:
 
         const eVisitsAll = visits.filter(x => x.staff === emp.name);
 
-        const eVisits = eVisitsAll.filter(x => x.visitType !== 'Повторный визит').length;
+        const eVisits = eVisitsAll.filter(countsAsVisit).length;
 
         const eDeals = eVisitsAll.filter(x => x.status === 'Сделка').length;
 
@@ -12886,7 +12928,7 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
         const answered = calls.filter(x => x.staff === emp.name && x.sec >= 40).length;
         const eCons = consents.filter(x => x.staff === emp.name).length;
         const eVisAll = visits.filter(x => x.staff === emp.name);
-        const eVis = eVisAll.filter(x => x.visitType !== 'Повторный визит').length;
+        const eVis = eVisAll.filter(countsAsVisit).length;
         const eDeals = eVisAll.filter(x => x.status === 'Сделка').length;
 
         const { cleanVis, cleanLiq } = cleanByStaff.get(emp.name) || { cleanVis: 0, cleanLiq: 0 };
@@ -13036,7 +13078,7 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
         for (const visit of visits) {
           if (visit.region.toLowerCase() !== key) continue;
           const row = byStaff.get(visit.staff);
-          if (visit.visitType !== 'Повторный визит') {
+          if (countsAsVisit(visit)) {
             rVis++;
             if (row?.factVis) deltaVis += row.deltaVis / row.factVis;
           }
@@ -13357,7 +13399,7 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
       let last = activeDates.at(-1) || '';
       for (const visit of visits) {
         const day = counts.get(visit.date);
-        if (!day || !staff.has(visit.staff) || visit.visitType === 'Повторный визит') continue;
+        if (!day || !staff.has(visit.staff) || !countsAsVisit(visit)) continue;
         day.set(visit.staff, (day.get(visit.staff) || 0) + 1);
         if (visit.date > last) last = visit.date;
       }
@@ -13377,7 +13419,14 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
       const root = document.createElement('section');
       root.className = 'section-card winter-card';
       root.setAttribute('aria-label', 'Новогодняя упряжка');
-      root.innerHTML = `<div class="winter-heading"><h3>Новогодняя упряжка</h3><button type="button" class="winter-play"></button><small></small></div>
+      root.innerHTML = `<div class="winter-heading"><h3>Новогодняя упряжка</h3>
+          <button type="button" class="winter-play"></button>
+          <button type="button" class="winter-collections" aria-haspopup="dialog">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <rect x="1.5" y="1.5" width="5" height="5" rx="1"/><rect x="9.5" y="1.5" width="5" height="5" rx="1"/>
+              <rect x="1.5" y="9.5" width="5" height="5" rx="1"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/>
+            </svg>Коллекции
+          </button><small></small></div>
         <div class="winter-frame">
           <svg aria-hidden="true" viewBox="0 0 1000 85" preserveAspectRatio="none" style="position:absolute;bottom:0;width:100%;height:45px;opacity:.5">
             <path fill="#42687a" d="M0 58 87 33 140 45 263 10 380 57 490 26 600 50 690 15 820 54 947 23 1000 40V85H0Z"/>
@@ -13712,18 +13761,26 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
       entry.querySelector('span').textContent = api.balance + ' согл.';
     }
 
+    document.getElementById('tabContent').addEventListener('click', event => {
+      if (event.target.closest('.winter-collections')) openDeerDialog(true);
+    });
+
     function openDeerWardrobe() {
-      if (!deerGame.personal() || document.getElementById('deerWardrobe')) return;
+      if (deerGame.personal()) openDeerDialog(false);
+    }
+
+    function openDeerDialog(catalog) {
+      if (document.getElementById('deerWardrobe')) return;
       const dialog = document.createElement('dialog');
       dialog.id = 'deerWardrobe';
       dialog.setAttribute('aria-labelledby', 'deerTitle');
       dialog.innerHTML = `
         <header class="dw-head">
-          <div><h2 id="deerTitle">Кастомизация оленя</h2><small></small></div>
+          <div><h2 id="deerTitle">${catalog ? 'Коллекции оленей' : 'Кастомизация оленя'}</h2><small></small></div>
           <button data-action="close" aria-label="Закрыть" autofocus>×</button>
         </header>
         <div class="dw-body">
-          <section class="dw-stats">
+          ${catalog ? '' : `<section class="dw-stats">
             <div class="dw-money">Доступно согласий<strong></strong></div>
             <div class="dw-target"></div>
             <div class="dw-pity"></div>
@@ -13733,9 +13790,9 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
             <div><button data-action="normal">Обычный прокрут (3 согл.)</button><small></small></div>
             <div><button data-action="boosted">Усиленный шанс на цель (5 согл.)</button><small></small></div>
           </div>
-          <div class="dw-result" role="status"></div>
+          <div class="dw-result" role="status"></div>`}
           <section class="dw-collection">
-            <h3>Моя коллекция и вишлист</h3>
+            ${catalog ? '' : '<h3>Моя коллекция и вишлист</h3>'}
             <div class="dw-filters dw-packs" role="group" aria-label="Коллекция"></div>
             <div class="dw-filters" role="group" aria-label="Редкость"></div>
             <div class="dw-grid"></div>
@@ -13751,7 +13808,7 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
       const rarities = { all:'Все', legendary:'Легендарные', rare:'Редкие', common:'Обычные' };
       const titles = { legendary:'Легендарный', rare:'Редкий', common:'Обычный' };
       let pack = 'all', filter = 'all', busy = false, timer, animation;
-      get('.dw-head small').textContent = STATE.staffDashboard.profile.name + ' · ' + formatMonthHeader(STATE.data.activeYM);
+      if (!catalog) get('.dw-head small').textContent = STATE.staffDashboard.profile.name + ' · ' + formatMonthHeader(STATE.data.activeYM);
 
       function notify(message) {
         clearTimeout(timer);
@@ -13784,7 +13841,12 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
         const name = document.createElement('b');
         name.textContent = skin.name;
         node.append(sprite(skin), name);
-        if (profile) {
+        if (catalog) {
+          const rarity = document.createElement('span');
+          rarity.className = 'dw-tag';
+          rarity.textContent = titles[skin.rarity];
+          node.append(rarity);
+        } else if (profile) {
           const locked = !profile.unlockedSkins.includes(skin.id);
           const chosen = profile.wishlistSkinId === skin.id;
           const equipped = profile.equippedSkin === skin.id;
@@ -13805,12 +13867,12 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
         packs.replaceChildren();
         for (const [key, title] of Object.entries({all:'Все', classic:'Классика', smeshariki:'Смешарики'})) {
           const items = deerSkins.filter(s => key === 'all' || s.pack === key);
-          const owned = items.filter(s => profile.unlockedSkins.includes(s.id)).length;
+          const owned = profile ? items.filter(s => profile.unlockedSkins.includes(s.id)).length + '/' : '';
           const tab = document.createElement('button');
           tab.dataset.action = 'pack';
           tab.dataset.pack = key;
           tab.setAttribute('aria-pressed', String(pack === key));
-          tab.textContent = `${title} (${owned}/${items.length})`;
+          tab.textContent = `${title} (${owned}${items.length})`;
           packs.append(tab);
         }
         const filters = get('.dw-filters:not(.dw-packs)');
@@ -13906,22 +13968,23 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
         if (!button) return;
         const { action, id } = button.dataset;
         if (action === 'close') return dialog.close();
-        const api = deerGame.personal();
-        if (!api || busy) return;
+        const api = catalog ? null : deerGame.personal();
+        if ((!catalog && !api) || busy) return;
         if (action === 'pack') {
           pack = button.dataset.pack;
-          collection(api.profile);
+          collection(api?.profile);
           get('[data-pack="'+pack+'"]').focus({preventScroll:true});
           return;
         }
         if (action === 'filter' || action === 'choose') {
           if (action === 'choose') pack = 'all';
           filter = button.dataset.filter || 'all';
-          collection(api.profile);
+          collection(api?.profile);
           get('[data-filter="'+filter+'"]').focus({preventScroll:true});
           if (action === 'choose') get('.dw-collection').scrollIntoView({block:'start'});
           return;
         }
+        if (catalog) return;
         busy = true;
         toast.hidden = true;
         get('.dw-body').inert = true;
@@ -13952,8 +14015,11 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
         animation?.cancel();
         dialog.remove();
       };
-      render();
-      reel();
+      if (catalog) collection();
+      else {
+        render();
+        reel();
+      }
       dialog.showModal();
     }
 
@@ -13974,7 +14040,7 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
         const answered = eCalls.filter(x => x.sec >= 40).length;
         const eCons = consents.filter(x => x.staff === emp.name).length;
         const eVisAll = visits.filter(x => x.staff === emp.name);
-        const eVis = eVisAll.filter(x => x.visitType !== 'Повторный визит').length;
+        const eVis = eVisAll.filter(countsAsVisit).length;
         const eDeals = eVisAll.filter(x => x.status === 'Сделка').length;
         const eFixes = fixes.filter(x => x.staff === emp.name);
         const { cleanVis, cleanLiq } = cleanConversion(eVis, liquid, eFixes);
@@ -13993,7 +14059,7 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
             calls: dc.filter(x => !x._onlyAns).length,
             ans: dc.filter(x => x.sec >= 40).length,
             cons: consents.filter(x => x.staff === emp.name && x.date === d).length,
-            vis: dv.filter(x => x.visitType !== 'Повторный визит').length,
+            vis: dv.filter(countsAsVisit).length,
             deals: dv.filter(x => x.status === 'Сделка').length
           };
         }).filter(x => x.cold > 0 || x.calls > 0 || x.cons > 0 || x.vis > 0 || x.deals > 0);
@@ -14251,7 +14317,7 @@ function calcPeriodSliceMetrics(dStart, dEnd, svFilter) {
   const pCalls = fCalls(calls.filter(c => c.date >= dStart && c.date <= dEnd && c.dept === 'ВМТП' && c.status !== 'Пропущенный звонок' && (svFilter === 'ALL' || empNames.has(c.staff))), true);
   const pCons = consents.filter(x => x.date >= dStart && x.date <= dEnd && (svFilter === 'ALL' || empNames.has(x.staff)));
   const pVisAll = visits.filter(x => x.date >= dStart && x.date <= dEnd && (svFilter === 'ALL' || empNames.has(x.staff)));
-  const pVis = pVisAll.filter(x => x.visitType !== 'Повторный визит');
+  const pVis = pVisAll.filter(countsAsVisit);
   const pDeals = pVisAll.filter(x => x.status === 'Сделка');
   const cold = pLeads.length, liq = pLeads.filter(x => x.isLiquid).length, ans = pCalls.filter(x => x.sec >= 40).length, cons = pCons.length, vis = pVis.length, deals = pDeals.length;
   return { daysCount, cold, liq, ans, cons, vis, deals, liqPct: cold > 0 ? (liq / cold) * 100 : 0, emps };
@@ -14292,7 +14358,7 @@ function renderOutboundCompare() {
       const eA1 = fCalls(STATE.data.calls.filter(x => x.staff === emp.name && x.date >= c.p1Start && x.date <= c.p1End && x.sec >= 40), true).length / gd1, eA2 = fCalls(STATE.data.calls.filter(x => x.staff === emp.name && x.date >= c.p2Start && x.date <= c.p2End && x.sec >= 40), true).length / gd2;
       const eC1 = STATE.data.consents.filter(x => x.staff === emp.name && x.date >= c.p1Start && x.date <= c.p1End).length / gd1, eC2 = STATE.data.consents.filter(x => x.staff === emp.name && x.date >= c.p2Start && x.date <= c.p2End).length / gd2;
       const eVAll1 = STATE.data.visits.filter(x => x.staff === emp.name && x.date >= c.p1Start && x.date <= c.p1End), eVAll2 = STATE.data.visits.filter(x => x.staff === emp.name && x.date >= c.p2Start && x.date <= c.p2End);
-      const eV1 = eVAll1.filter(x => x.visitType !== 'Повторный визит').length / gd1, eV2 = eVAll2.filter(x => x.visitType !== 'Повторный визит').length / gd2;
+      const eV1 = eVAll1.filter(countsAsVisit).length / gd1, eV2 = eVAll2.filter(countsAsVisit).length / gd2;
       const eD1 = eVAll1.filter(x => x.status === 'Сделка').length / gd1, eD2 = eVAll2.filter(x => x.status === 'Сделка').length / gd2;
       const eLP1 = eCold1 > 0 ? (eLiq1 / eCold1) * 100 : 0, eLP2 = eCold2 > 0 ? (eLiq2 / eCold2) * 100 : 0;
       const eCP1 = eA1 > 0 ? (eC1 / eA1) * 100 : 0, eCP2 = eA2 > 0 ? (eC2 / eA2) * 100 : 0;
@@ -14370,7 +14436,7 @@ function renderOutboundCompare() {
     const sC2 = STATE.data.consents.filter(x => normSal(x.region) === sal && x.date >= c.p2Start && x.date <= c.p2End && (c.sv === 'ALL' || empSet.has(x.staff))).length / div2;
     const sV1All = STATE.data.visits.filter(x => normSal(x.region) === sal && x.date >= c.p1Start && x.date <= c.p1End && (c.sv === 'ALL' || empSet.has(x.staff)));
     const sV2All = STATE.data.visits.filter(x => normSal(x.region) === sal && x.date >= c.p2Start && x.date <= c.p2End && (c.sv === 'ALL' || empSet.has(x.staff)));
-    const sV1 = sV1All.filter(x => x.visitType !== 'Повторный визит').length / div1, sV2 = sV2All.filter(x => x.visitType !== 'Повторный визит').length / div2;
+    const sV1 = sV1All.filter(countsAsVisit).length / div1, sV2 = sV2All.filter(countsAsVisit).length / div2;
     const sD1 = sV1All.filter(x => x.status === 'Сделка').length / div1, sD2 = sV2All.filter(x => x.status === 'Сделка').length / div2;
     totSCold1 += sCold1; totSCold2 += sCold2; totSL1 += sL1; totSL2 += sL2; totSC1 += sC1; totSC2 += sC2; totSV1 += sV1; totSV2 += sV2; totSD1 += sD1; totSD2 += sD2;
     const lPct1 = sCold1 > 0 ? (sL1 / sCold1) * 100 : 0, lPct2 = sCold2 > 0 ? (sL2 / sCold2) * 100 : 0;
@@ -14386,7 +14452,7 @@ function renderOutboundCompare() {
   const sTot = '<tr style="background:#fff1f2;font-weight:800;"><td style="text-align:left;">ИТОГО ПО САЛОНАМ</td><td>' + fmtVal(totSCold1) + '</td><td>' + fmtVal(totSCold2) + '</td><td>' + fmtDelta(totSCold1, totSCold2) + '</td><td>' + fmtVal(totSL1) + '</td><td>' + fmtVal(totSL2) + '</td><td>' + fmtDelta(totSL1, totSL2) + '</td><td>' + totSLPct1.toFixed(1) + '%</td><td>' + totSLPct2.toFixed(1) + '%</td><td>' + fmtDelta(totSLPct1, totSLPct2, true) + '</td><td>' + fmtVal(totSC1) + '</td><td>' + fmtVal(totSC2) + '</td><td>' + fmtDelta(totSC1, totSC2) + '</td><td style="border-left:2px solid #cbd5e1;">' + fmtVal(totSV1) + '</td><td>' + fmtVal(totSV2) + '</td><td>' + fmtPairBars(totSV1, totSV2) + '</td><td>' + fmtDelta(totSV1, totSV2) + '</td><td style="border-left:2px solid #cbd5e1;">' + fmtVal(totSD1) + '</td><td>' + fmtVal(totSD2) + '</td><td>' + fmtDelta(totSD1, totSD2) + '</td><td>' + totDPct1.toFixed(1) + '%</td><td>' + totDPct2.toFixed(1) + '%</td><td>' + fmtDelta(totDPct1, totDPct2, true) + '</td><td>' + rateCells(totSVPct1, totSVPct2) + '</td></tr>';
   const sCard = '<div class="section-card" style="margin-top:20px;"><div class="section-header"><h3>Сравнительная таблица по автосалонам (' + (c.perDay ? 'в среднем за 1 день' : 'суммарно за период') + ')</h3><span style="font-size:12px;color:var(--text-muted);">Полная воронка по дилерским центрам</span></div><div class="table-wrap staff-table"><table><thead><tr>' + sH1 + '</tr><tr>' + sH2 + '</tr></thead><tbody>' + sTot + salonRowsHtml + '</tbody></table></div></div>';
   document.getElementById('tabContent').innerHTML = fBar + kGrid +
-    '<p>Чистая конверсия учитывает всех сотрудников выбранной группы. Из ликвидных вычитаются все доработки отчёта, из визитов без повторных — доработки со статусом «Визит». Визиты без сотрудника в расчёт не входят.</p>' +
+    '<p>Чистая конверсия учитывает всех сотрудников выбранной группы. Из ликвидных вычитаются все доработки отчёта, из учтённых визитов — доработки со статусом «Визит». Визиты без сотрудника в расчёт не входят.</p>' +
     (STATE.data.fixes.some(assigned) && (!whole(c.p1Start, c.p1End) || !whole(c.p2Start, c.p2End))
       ? '<div class="section-card">Доработки учитываются за весь отчёт. При выборе части периода прочерк означает, что для этой строки есть доработки и точную чистую конверсию за часть периода рассчитать нельзя.</div>' : '') +
     tCard + sCard;
