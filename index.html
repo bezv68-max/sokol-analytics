@@ -2199,7 +2199,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
               <g fill="#354455"><circle cx="12" cy="21" r="1.1"/><circle cx="20" cy="20" r="1.1"/></g>
               <ellipse cx="16" cy="23" rx="2.4" ry="1.7" fill="#d78d77"/>
             </svg>
-          </button><span class="report-version" title="Версия отчёта">v1.12.2</span></div>
+          </button><span class="report-version" title="Версия отчёта">v1.12.3</span></div>
         <h1>Аналитический отчёт колл-центра</h1>
       </div>
     </div>
@@ -4689,8 +4689,13 @@ re2js/build/index.js:
         if (countsAsVisit(visit)) day.visits++;
         if (visit.status === 'Сделка') day.deals++;
       }
-      const activeDayRows = Array.from(byDate.values()).filter(r => r.totalCalls > 0 ||
-        (report.archiveNote && (r.visits || r.deals || r.consents || r.cold)));
+      // Визит или сделка могут прийти в выходной сотрудника.
+      const activeDayRows = Array.from(byDate.values()).filter(r => {
+        r.worked = r.totalCalls > 0 ||
+          Boolean(report.archiveNote && (r.visits || r.deals || r.consents || r.cold));
+        if (!r.worked) r.shifts = 0;
+        return r.worked || r.visits > 0 || r.deals > 0;
+      });
       const dates = new Set(activeDayRows.map(row => row.date));
       const active = row => dates.has(row.date);
       const tot = { ...empty };
@@ -4704,7 +4709,7 @@ re2js/build/index.js:
       const dealDaysLeft = report.daysInMonth - Number(closedDates.at(-1)?.slice(-2) || 0);
       return {
         employees, allowedStaff, activeDayRows, tot, cleanVis, cleanLiq, cleanByStaff, planDays, remCalendarDays, dealDaysLeft,
-        activeDays: dates.size || 1, leads: leads.filter(active), calls: calls.filter(active),
+        activeDays: activeDayRows.filter(row => row.worked).length || 1, leads: leads.filter(active), calls: calls.filter(active),
         visits: visits.filter(active), consents: consents.filter(active), fixes
       };
     }
@@ -7418,7 +7423,7 @@ re2js/build/index.js:
 
       const wdStats = wdOrder.map(wIdx => {
 
-        const matched = activeDayRows.filter(r => r.weekday === wIdx);
+        const matched = activeDayRows.filter(r => r.worked && r.weekday === wIdx);
 
         const cnt = matched.length;
 
@@ -7682,9 +7687,9 @@ re2js/build/index.js:
 
                     const weekdayAvg = wdStats.find(w => w.wIdx === r.weekday);
 
-                    const cDiff = r.consents - weekdayAvg.cons;
+                    const cDiff = r.worked ? r.consents - weekdayAvg.cons : 0;
 
-                    const vDiff = r.visits - weekdayAvg.vis;
+                    const vDiff = r.worked ? r.visits - weekdayAvg.vis : 0;
 
                     const cStyle = cDiff > 0 ? 'background:#ecfdf5;color:#065f46;' : (cDiff < 0 ? 'background:#fff1f2;color:#9f1239;' : '');
 
@@ -8952,7 +8957,7 @@ re2js/build/index.js:
 
                 <tbody>
 
-                  ${daily.filter(d => d.calls > 0).map(d => `<tr><td style="text-align:center;">${getWeekdayBadge(d.date)}</td><td class="col-date"><b>${fmtDate(d.date)}</b></td><td>${d.cold}</td><td>${d.liq}</td><td>${d.calls}</td><td>${d.ans}</td><td>${d.cons}</td><td><b>${d.vis}</b></td><td>${d.deals}</td></tr>`).join('')}
+                  ${daily.filter(d => d.calls > 0 || d.vis > 0 || d.deals > 0).map(d => `<tr><td style="text-align:center;">${getWeekdayBadge(d.date)}</td><td class="col-date"><b>${fmtDate(d.date)}</b></td><td>${d.cold}</td><td>${d.liq}</td><td>${d.calls}</td><td>${d.ans}</td><td>${d.cons}</td><td><b>${d.vis}</b></td><td>${d.deals}</td></tr>`).join('')}
 
                 </tbody>
 
