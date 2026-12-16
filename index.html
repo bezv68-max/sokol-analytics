@@ -2245,7 +2245,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
               <g fill="#354455"><circle cx="12" cy="21" r="1.1"/><circle cx="20" cy="20" r="1.1"/></g>
               <ellipse cx="16" cy="23" rx="2.4" ry="1.7" fill="#d78d77"/>
             </svg>
-          </button><span class="report-version" title="Версия отчёта">v1.12.5</span></div>
+          </button><span class="report-version" title="Версия отчёта">v1.12.6</span></div>
         <h1>Аналитический отчёт колл-центра</h1>
       </div>
     </div>
@@ -6408,6 +6408,43 @@ re2js/build/index.js:
           [0,1,2].map(i=>dot(70+i*5,20-i*3,4,'#ff5532','#bd2524')).join('')+dot(85,10,5,white,pink)+dot(90,16,5,white,pink)+dot(82,17,5,white,pink);
         const horns = line('M49 22Q31 3 26 20Q27 31 35 24L33 19M66 21Q81 1 88 17Q91 29 81 25L82 20','#69367e',6);
         const antlers = line('M49 23Q29 19 34 5M40 19Q20 21 23 7M65 23Q84 17 80 5M76 17Q95 19 91 5','#90301e',5);
+        function kroshArt() {
+          const edge = '#1299dc', fur = '#91dcff', shade = '#57bff4';
+          const shape = d => path(d, fur, edge, 2.4);
+          const limb = (origin, art, classes) =>
+            `<g class="${classes}" style="transform-origin:${origin}">${art}</g>`;
+          const earsArt = shape('M98 55Q89 39 70 42C49 46 53 24 70 24Q95 22 104 52')
+            + path('M57 35Q62 41 73 39Q90 37 98 52Q87 40 71 43Q58 44 57 35',shade)
+            + shape('M113 53Q113 40 98 30C86 21 99 6 112 18Q125 30 119 55')
+            + path('M95 21Q97 26 104 30Q116 40 115 52L112 52Q111 40 98 31Q93 27 95 21',shade);
+          const leftFoot = shape('M84 96C75 98 66 112 75 115Q83 118 90 101Z')
+            + path('M73 109Q76 117 87 103Q80 119 73 112',shade);
+          const rightFoot = shape('M111 104Q115 124 131 111C140 102 129 96 119 103L116 101Z')
+            + path('M115 111Q119 116 132 105Q131 111 120 115Q116 115 115 111',shade)
+            + line('M115 109Q119 103 124 102',edge,1.8);
+          const body = shape('M74 79C75 60 91 48 109 50C126 50 137 64 135 81C133 98 119 108 100 106C84 105 73 94 74 79Z')
+            + path('M75 77Q78 101 103 103Q124 104 134 82Q129 106 103 105Q73 104 75 77',shade)
+            + path('M81 69Q91 49 114 53Q93 55 81 69','#c2eeff');
+          const face = path('M103 81Q111 87 122 84L116 88Q114 96 108 93Q104 91 103 81','#8f283f')
+            + path('M106 89Q110 87 114 92Q109 96 106 89','#ff524d')
+            + path('M115 85L120 85L118 90H115Z',white,'#51ade0',1)
+            + line('M103 82Q112 88 122 84','#38405a',1.5)
+            + line('M100 54Q102 51 105 51M116 52Q119 52 121 55',ink,3)
+            + '<g transform="rotate(-23 115 67)">'
+            + '<ellipse cx="123" cy="70" rx="7.5" ry="11" fill="white" stroke="#27a6e2" stroke-width="1.6"/>'
+            + '<ellipse cx="109" cy="65" rx="9" ry="11.5" fill="white" stroke="#27a6e2" stroke-width="1.6"/>'
+            + [114,124].map((x,i)=>`<ellipse cx="${x}" cy="${66+5*i}" rx="3.3" ry="4.6" fill="#12172d"/>`
+              + dot(x-1,64+5*i,1,white)).join('') + '</g>'
+            + dot(121,75,4,'#ef4e56') + dot(120,74,1.4,'#ff9997');
+          const arm = shape('M79 78C66 73 52 86 60 91Q66 95 72 87L78 84')
+            + path('M59 86Q62 94 70 86L77 83Q73 84 68 90Q60 94 59 86',shade);
+          return '<g class="hero-body" transform="translate(138 -16) scale(-.78 .78)">'
+            + limb('85px 100px',leftFoot,'hero-step back')
+            + limb('115px 104px',rightFoot,'hero-step')
+            + limb('134px 83px',shape('M132 83C146 60 158 83 142 86Q137 88 132 86'),'hero-detail')
+            + limb('108px 51px',earsArt,'hero-detail') + body + face
+            + limb('77px 81px',arm,'hero-detail') + '</g>';
+        }
         function hero(index, id, name, fill, edge, detail, hop, tilt) {
           const foot = path('M55 57Q45 57 40 66Q39 74 48 71L61 62Z',fill,edge,1.6);
           const arms = path('M38 40Q18 36 20 47Q21 52 34 48M77 42Q99 47 93 55Q89 60 76 48',fill,edge,1.6);
@@ -6416,7 +6453,6 @@ re2js/build/index.js:
           const face = dot(57,42,24,fill,curls?'none':edge,1.6)+path('M37 51Q59 70 80 39Q79 63 58 65Q42 65 37 51','#80205822');
           const eyes = [41,57].map(x=>dot(x,39,8,white)+dot(x-2,39,3.8,ink)+dot(x-3,37,1.2,white)).join('');
           const noses = {
-            krosh:dot(47,46,2.6,pink)+path('M40 50Q47 64 56 50Z','#932145')+path('M45 50H50V54H45Z',white),
             yozhik:glasses+dot(49,48,2.5,violet),
             nyusha:line('M36 34L33 30M42 32V28M60 32L63 28',ink,1.4)+dot(43,48,6,'#ff7392',pink)+dot(41,48,1,pink)+dot(45,48,1,pink),
             barash:dot(47,47,3,violet)+line('M41 29Q44 28 48 32M52 32L58 29',violet),
@@ -6428,7 +6464,8 @@ re2js/build/index.js:
           add('smesh-'+id,name,'Персонаж в упряжке · '+name,art,
             {pack:'smeshariki', rarity:'legendary', weight:9, preview:index, hop, tilt});
         }
-        hero(0,'krosh','Крош','#74d9ff','#118bcd',ears,-9,8);
+        add('smesh-krosh','Крош','Персонаж в упряжке · Крош',kroshArt(),
+          {pack:'smeshariki', rarity:'legendary', weight:9, preview:0, hop:-5, tilt:6});
         hero(1,'yozhik','Ёжик','#f47793','#a62b54','',-3,-5);
         hero(2,'nyusha','Нюша','#ffcad9',pink,braid,-5,9);
         hero(3,'barash','Бараш','#edcfed','#9952ac',horns,-4,-7);
