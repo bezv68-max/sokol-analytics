@@ -1891,14 +1891,17 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       .winter-character .winter-skin { transform-origin:58px 66px; }
       .winter-character .hero-step { transform-origin:58px 57px; }
       .winter-character .hero-detail { transform-origin:58px 29px; }
-      .winter-seated .winter-character .hero-step { transform:rotate(48deg); }
-      .winter-seated .winter-character .hero-step.back { transform:rotate(64deg); }
+      .winter-seated .winter-character { transform-origin:56px 43px; transform:rotate(8deg); }
+      .winter-seated .winter-character .hero-step { transform:translateY(4px) rotate(14deg); }
+      .winter-seated .winter-character .hero-step.back { transform:translateY(4px) rotate(6deg); }
       @media(prefers-reduced-motion:no-preference) {
+        .winter-seated .winter-character .winter-skin { animation:hero-sway var(--pace,.8s) ease-in-out infinite alternate; }
         .winter-actor:not(.winter-seated) .winter-character .winter-skin { animation:hero-hop var(--pace,.8s) ease-in-out infinite alternate; }
         .winter-actor:not(.winter-seated) .hero-step { animation:winter-step var(--pace,.8s) ease-in-out infinite alternate; }
         .winter-actor:not(.winter-seated) .hero-step.back { animation-direction:alternate-reverse; }
         .winter-actor .hero-detail { animation:hero-nod var(--pace,.8s) ease-in-out infinite alternate; }
       }
+      @keyframes hero-sway { to { transform:rotate(3deg); } }
       @keyframes hero-hop { to { transform:translateY(var(--hop)) rotate(var(--tilt)); } }
       @keyframes hero-nod { to { transform:rotate(var(--tilt)); } }
       .skin-fur :is(.winter-leg,.winter-tail,.winter-ear) { fill:var(--fur); }
@@ -2242,7 +2245,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
               <g fill="#354455"><circle cx="12" cy="21" r="1.1"/><circle cx="20" cy="20" r="1.1"/></g>
               <ellipse cx="16" cy="23" rx="2.4" ry="1.7" fill="#d78d77"/>
             </svg>
-          </button><span class="report-version" title="Версия отчёта">v1.12.4</span></div>
+          </button><span class="report-version" title="Версия отчёта">v1.12.5</span></div>
         <h1>Аналитический отчёт колл-центра</h1>
       </div>
     </div>
