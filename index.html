@@ -1501,6 +1501,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   #reportLoginCatalogStatus { color: var(--text-muted); font-size: 13px; }
   #reportLoginProgress { color: var(--text-muted); font-size: 13px; margin-bottom: 10px; }
   #reportLoginProgress progress { display: block; width: 100%; height: 12px; margin-top: 4px; accent-color: var(--primary); }
+  #reportLogin [hidden], .upload-actions [hidden] { display: none !important; }
+  #reportLoginReports .btn { width: 100%; margin-top: 12px; }
   #reportLogin form > label { display: grid; gap: 6px; font-weight: 600; }
   #reportLogin form > label input { width: 100%; border: 1px solid #c9d4e3; border-radius: 8px; padding: 10px 12px; font: inherit; }
   #reportLoginMessage { font-size: 14px; }
@@ -2245,12 +2247,12 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
               <g fill="#354455"><circle cx="12" cy="21" r="1.1"/><circle cx="20" cy="20" r="1.1"/></g>
               <ellipse cx="16" cy="23" rx="2.4" ry="1.7" fill="#d78d77"/>
             </svg>
-          </button><span class="report-version" title="Версия отчёта">v1.12.6</span></div>
+          </button><span class="report-version" title="Версия отчёта">v1.13.0</span></div>
         <h1>Аналитический отчёт колл-центра</h1>
       </div>
     </div>
     <div class="topbar-actions">
-      <button type="button" id="saveCloudReportBtn" class="btn btn-outline" aria-describedby="cloudReportStatus">Выгрузить отчёт в облако</button>
+      <button type="button" id="saveCloudReportBtn" class="btn btn-outline" aria-describedby="cloudReportStatus" disabled>Выгрузить отчёт</button>
       <div id="fileStatus" class="file-status" role="status">Файл не загружен</div>
       <button type="button" id="reportLogout" class="btn btn-outline hidden">Выйти</button>
       <input type="file" id="excelInput" accept=".xlsx,.xls" class="hidden">
@@ -2264,7 +2266,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       <a id="reportUpdateLink">Обновить страницу</a>
     </div>
     <div id="cloudUpdate" class="report-update" role="status" hidden>
-      <span>Отчёт в облаке обновился. Чтобы загрузить актуальные данные, обновите страницу и войдите снова.</span>
+      <span>Архив отчётов обновился. Чтобы загрузить актуальные данные, обновите страницу и войдите снова.</span>
       <button type="button" id="reloadCloudReport">Обновить страницу</button>
     </div>
     <div id="uploadError" class="error-box" role="alert"></div>
@@ -2273,7 +2275,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       <div class="upload-layout">
         <div class="upload-main">
           <h2>Открыть отчёт</h2>
-          <p>Откройте Excel-файл сразу или войдите по имени, фамилии и паролю, чтобы открыть отчёт из облака.</p>
+          <p>Откройте Excel на этом устройстве или войдите, чтобы выбрать сохранённые отчёты.</p>
           <div class="drop-area">
             <span class="file-tile" aria-hidden="true">XLSX</span>
             <div>
@@ -2283,8 +2285,10 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
           </div>
           <div class="upload-actions">
             <button class="btn btn-primary" onclick="pickExcelFileWithMemory()">Выбрать файл</button>
-            <button type="button" id="applyCloudReportBtn" class="btn btn-outline" aria-describedby="cloudReportDetails">Войти с отчётом из облака</button>
-            <div id="cloudReportDetails" class="cloud-report-details" role="status" aria-atomic="true">Проверяю облачное сохранение…</div>
+            <button type="button" id="applyCloudReportBtn" class="btn btn-outline" aria-describedby="cloudReportDetails" disabled>Войти в архив</button>
+            <div id="cloudReportDetails" class="cloud-report-details" role="status" aria-atomic="true">Проверяю подключение к архиву…</div>
+            <button type="button" class="btn btn-outline" id="retryStorage" hidden>Повторить подключение</button>
+            <button type="button" class="btn btn-outline" id="chooseFirebase" hidden>Использовать Firebase</button>
             <div id="quickLastFileWrap" class="hidden">
               <button id="quickLastFileBtn" class="btn btn-outline" onclick="loadLastRememberedFile()">Загрузить последний файл</button>
             </div>
@@ -2309,10 +2313,12 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       <form id="reportLoginForm">
         <h2 id="reportLoginTitle">Вход в аналитику</h2>
         <fieldset id="reportLoginReports">
-          <legend><span>Отчёты из облака<button type="button" id="reportLoginSelectAll" hidden>Выбрать все</button></span></legend>
+          <legend><span>Отчёты по месяцам<button type="button" id="reportLoginSelectAll" hidden>Выбрать все</button></span></legend>
           <p id="reportLoginCatalogStatus" role="status"></p>
           <div id="reportLoginProgress" hidden></div>
           <div id="reportLoginOptions"></div>
+          <button type="button" class="btn btn-outline" id="uploadFromCatalog" hidden>Загрузить Excel на сервер</button>
+          <button type="button" class="btn btn-outline" id="importFirebase" hidden>Скопировать недостающие месяцы из Firebase</button>
         </fieldset>
         <label>Имя и фамилия<input id="reportLoginName" name="username" autocomplete="username" required autofocus></label>
         <label>Пароль<input id="reportLoginPassword" name="password" type="password" autocomplete="current-password" required></label>
@@ -4592,6 +4598,16 @@ re2js/build/index.js:
       return report.allDates.filter(date => dates.has(date));
     }
 
+    const cloudMonthPattern = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+    function validateReport(report, id) {
+      if (!report?.ref?.vmtp || typeof report.fileName !== 'string' || !cloudMonthPattern.test(report.activeYM) ||
+          (id !== 'latest' && report.activeYM !== id) ||
+          !['allDates', 'leads', 'calls', 'visits', 'consents', 'salonConsents', 'fixes'].every(key => Array.isArray(report[key]))) {
+        throw Object.assign(new Error('Invalid report data'), { code: 'bad-response' });
+      }
+    }
+
     function getReportPeriodDates(report) {
       if (report.archiveNote) return outboundDates(report);
       const callDates = new Set(report.calls.filter(c => c.status !== 'Пропущенный звонок').map(c => c.date));
@@ -4952,6 +4968,11 @@ re2js/build/index.js:
     }
 
 
+
+    function getReportDateRange(report) {
+      const dates = getReportPeriodDates(report);
+      return dates.length ? `${fmtDate(dates[0]).slice(0, 5)}-${fmtDate(dates.at(-1)).slice(0, 5)}` : '';
+    }
 
     function fmtDate(iso) {
 
@@ -5542,6 +5563,141 @@ re2js/build/index.js:
       return reports.sort((a, b) => b.activeYM.localeCompare(a.activeYM));
     }
 
+// Сеанс живёт только в памяти вкладки. Адрес не зависит от URL открытого отчёта.
+const reportServer = (() => {
+  const base = 'https://sokol-analytics.ru/api/reports/v1';
+  const storageKey = 'sokol.reports.server.v1';
+  let active = false;
+  let session;
+
+  function failure(code) {
+    return Object.assign(new Error('Ошибка сервера отчётов'), { code });
+  }
+
+  async function request(path, body, timeout = 20000) {
+    const headers = {};
+    const current = session;
+    if (path !== '/status' && path !== '/login') {
+      if (!current) throw failure('session-expired');
+      headers.Authorization = 'Bearer ' + current.token;
+    }
+    if (body) headers['Content-Type'] = 'application/json';
+    const response = await fetch(base + path, {
+      method: body ? 'POST' : 'GET', headers, body: JSON.stringify(body),
+      redirect: 'error', credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer',
+      signal: AbortSignal.timeout(timeout), keepalive: path === '/logout'
+    });
+    if (response.status === 401) {
+      if (current === session) session = null;
+      throw failure(path === '/login' ? 'login-failed' : 'session-expired');
+    }
+    if (!response.ok) throw failure(response.status);
+    if (path === '/logout') return;
+    return response.json();
+  }
+
+  async function detect() {
+    try { active = localStorage.getItem(storageKey) === 'on'; } catch { /* Хранилище браузера отключено. */ }
+    // Если сервер уже использовался, обрыв связи не должен перенаправить запись в Firebase.
+    try {
+      const status = await request('/status', undefined, 5000);
+      if (typeof status.enabled !== 'boolean') throw failure('bad-response');
+      const wasActive = active;
+      active = status.enabled;
+      if (active !== wasActive) {
+        try {
+          if (active) localStorage.setItem(storageKey, 'on');
+          else localStorage.removeItem(storageKey);
+        } catch { /* Работаем в текущей вкладке. */ }
+      }
+      return active;
+    } catch (error) {
+      if (active) return true;
+      if (error.code === 404) return false;
+      throw error;
+    }
+  }
+
+  async function login(name, password) {
+    const result = await request('/login', { name, password });
+    if (!['manager', 'employee'].includes(result.role) || typeof result.token !== 'string' || !result.token ||
+        typeof result.name !== 'string' || !result.name.trim()) throw failure('bad-response');
+    session = result;
+  }
+
+  function logout() {
+    if (!session) return;
+    void request('/logout', {}, 5000).catch(() => {});
+    session = null;
+  }
+
+  function validStamp(entry) {
+    return typeof entry.version === 'string' && entry.version.length > 0 &&
+      typeof entry.savedAt === 'string' && Number.isFinite(Date.parse(entry.savedAt));
+  }
+
+  async function catalog() {
+    const { reports } = await request('/reports');
+    const seen = new Set();
+    if (!Array.isArray(reports)) throw failure('bad-response');
+    for (const entry of reports) {
+      if (!cloudMonthPattern.test(entry.month) || !validStamp(entry) ||
+          typeof entry.fileName !== 'string' || seen.has(entry.month)) throw failure('bad-response');
+      seen.add(entry.month);
+    }
+    return { reports: reports.map(entry => ({ ...entry, id: entry.month })).sort((a,b) => b.month.localeCompare(a.month)) };
+  }
+
+  async function read(item) {
+    if (!cloudMonthPattern.test(item.month)) throw failure('bad-response');
+    const result = await request('/reports/' + item.month, undefined, 90000);
+    if (!validStamp(result)) throw failure('bad-response');
+    if (result.version !== item.version) throw failure(409);
+    validateReport(result.report, item.month);
+    return { ...result.report, savedAt: new Date(result.savedAt), serverVersion: result.version };
+  }
+
+  async function save(reports, onlyNew = false) {
+    if (session?.role !== 'manager') throw failure(session ? 403 : 'session-expired');
+    const previous = new Map();
+    if (!onlyNew) {
+      const entries = (await catalog()).reports;
+      for (const entry of entries) previous.set(entry.month, entry);
+      const replacements = reports.map(r => previous.get(r.activeYM)).filter(Boolean);
+      if (replacements.length && !window.confirm('Заменить отчёты на сервере?\n' +
+          replacements.map(r => formatMonthHeader(r.month) + ' — ' + r.fileName).join('\n'))) return false;
+    }
+    const batch = reports.map(report => {
+      const month = report.activeYM;
+      validateReport(report, month);
+      return { month, expectedVersion: previous.get(month)?.version ?? null, dateRange: getReportDateRange(report), report };
+    });
+    const result = await request('/reports', { reports: batch }, 120000);
+    if (result.saved !== reports.length) throw failure('bad-response');
+    return true;
+  }
+
+  function message(error) {
+    const messages = {
+      'login-failed': 'Неверное имя или пароль сервера.',
+      'session-expired': 'Сеанс завершён. Войдите на сервер снова.',
+      'bad-response': 'Сервер вернул некорректные данные. Проверьте архив.',
+      400: 'Сервер отклонил данные. Проверьте формат отчёта.',
+      403: 'Недостаточно прав для этой операции.',
+      404: 'Отчёт или сервис не найден. Проверьте подключение к серверу.',
+      409: 'Архив изменился. Обновите список месяцев перед повтором.',
+      413: 'Слишком большой объём данных. Загрузите меньше месяцев за один раз.',
+      429: 'Слишком много попыток. Попробуйте позже.'
+    };
+    return messages[error.code] || 'Нет ответа от сервера отчётов. Проверьте подключение и повторите попытку.';
+  }
+
+  return { detect, login, logout, catalog, read, save, message,
+    get active() { return active; },
+    get user() { return session && { role: session.role, name: session.name }; }
+  };
+})();
+
     function showManagerReport(reports, includeWorkbookMonths = false) {
       initReportMonthFilter(reports, includeWorkbookMonths);
       const report = STATE.data;
@@ -5687,7 +5843,7 @@ re2js/build/index.js:
       updateProgress();
       try {
         return await Promise.all(selected.map(async item => {
-          const report = await readCloudReport(item.id);
+          const report = reportServer.active ? await reportServer.read(item) : await readCloudReport(item.id);
           if (report) {
             completed++;
             updateProgress();
@@ -5710,24 +5866,63 @@ re2js/build/index.js:
       updateMonthButton();
     });
 
+    const importFirebase = document.getElementById('importFirebase');
+    const uploadFromCatalog = document.getElementById('uploadFromCatalog');
+
+    function chooseReportUpload() {
+      STATE.managerCanUpload = true;
+      loginDialog.close();
+      document.getElementById('reportLogout').classList.remove('hidden');
+      cloudReportInput.click();
+    }
+
+    uploadFromCatalog.addEventListener('click', () => {
+      if (reportServer.user?.role === 'manager') chooseReportUpload();
+    });
+
+    const loginTitle = document.getElementById('reportLoginTitle');
+
+    function showCredentials(visible) {
+      for (const input of [loginName, loginPassword]) {
+        input.disabled = !visible;
+        input.parentElement.hidden = !visible;
+      }
+    }
+
     async function showReportLogin(forUpload = false) {
       if (excelReading || loginDialog.open || STATE.staffEmployees || (!forUpload && STATE.data)) return;
       loginDialog.dataset.action = forUpload ? 'upload' : 'open';
-      document.getElementById('reportLoginTitle').textContent = forUpload ? 'Выгрузка отчёта руководителем' : 'Вход в аналитику';
-      loginReports.hidden = forUpload;
       loginForm.reset();
-      if (!forUpload) loginCatalog = [];
+      loginProgress.hidden = true;
+      loginCatalog = [];
+      loginReports.hidden = true;
       loginReportOptions.replaceChildren();
-      loginSelectAll.hidden = true;
-      loginSubmit.disabled = true;
+      loginSelectAll.hidden = importFirebase.hidden = uploadFromCatalog.hidden = true;
       loginCatalogStatus.textContent = '';
+      loginSubmit.disabled = false;
+      loginSubmit.textContent = 'Войти';
+      loginTitle.textContent = forUpload ? 'Выгрузка отчёта руководителем' : 'Вход в аналитику';
+      showCredentials(true);
       setLoginMessage('');
       document.getElementById('uploadError').style.display = 'none';
+      if (reportServer.active) {
+        loginTitle.textContent = forUpload ? 'Вход руководителя' : 'Вход на сервер';
+        setLoginMessage('Используйте учётную запись sokol-analytics.ru');
+      }
       loginDialog.showModal();
+      if (forUpload || (reportServer.active && !reportServer.user)) return;
+      await showArchiveMonths();
+    }
+
+    async function showArchiveMonths() {
       const request = ++loginCatalogRequest;
-      if (forUpload) {
-        loginSubmit.disabled = false;
-        return;
+      loginReports.hidden = false;
+      loginSubmit.disabled = true;
+      if (reportServer.active) {
+        showCredentials(false);
+        loginTitle.textContent = 'Выберите месяцы';
+        loginSubmit.textContent = 'Открыть отчёт';
+        setLoginMessage(reportServer.user.name + ' · sokol-analytics.ru');
       }
       showLoginProgress('Загружаю список отчётов…');
       try {
@@ -5735,7 +5930,8 @@ re2js/build/index.js:
         if (!loginDialog.open || request !== loginCatalogRequest) return;
         loginCatalog = reports;
         loginCatalogStatus.textContent = legacyOnly ? 'Firestore разрешает открыть только ранее сохранённый отчёт.' :
-          reports.length ? '' : 'В облаке пока нет сохранённых отчётов.';
+          reports.length ? '' : 'В архиве пока нет отчётов.';
+        importFirebase.hidden = uploadFromCatalog.hidden = reportServer.user?.role !== 'manager';
         loginReportOptions.replaceChildren(...reports.map(({ id, month, fileName }, index) => {
           const label = document.createElement('label');
           const checkbox = document.createElement('input');
@@ -5755,6 +5951,10 @@ re2js/build/index.js:
         loginSelectAll.hidden = reports.length < 2;
         updateMonthButton();
         loginSubmit.disabled = !reports.length;
+        if (reportServer.active) {
+          const firstChoice = loginReportOptions.querySelector('input') || (uploadFromCatalog.hidden ? loginCancel : uploadFromCatalog);
+          firstChoice.focus();
+        }
       } catch (error) {
         if (loginDialog.open && request === loginCatalogRequest) {
           loginCatalogStatus.textContent = cloudReportError(error);
@@ -5764,29 +5964,87 @@ re2js/build/index.js:
       }
     }
 
+    importFirebase.addEventListener('click', async () => {
+      if (reportServer.user?.role !== 'manager') return;
+      loginReports.disabled = loginSubmit.disabled = loginCancel.disabled = true;
+      setLoginMessage('Сравниваю архивы…');
+      let saving = false;
+      try {
+        const source = await getCloudReportCatalog(true);
+        const existing = new Set(loginCatalog.map(entry => entry.month));
+        const missing = source.reports.filter(entry => !existing.has(entry.month));
+        if (!missing.length) {
+          setLoginMessage('В доступном архиве Firebase нет новых месяцев.');
+          return;
+        }
+        const list = missing.map(entry => formatMonthHeader(entry.month)).join(', ');
+        if (!window.confirm('Скопировать из Firebase на сервер?\n' + list +
+            '\nСуществующие месяцы не заменятся. Оригиналы останутся в Firebase.')) {
+          setLoginMessage('Копирование отменено.');
+          return;
+        }
+        const reports = [];
+        for (const entry of missing) {
+          setLoginMessage('Читаю Firebase · ' + formatMonthHeader(entry.month));
+          const report = await readCloudReport(entry.id);
+          if (report?.activeYM !== entry.month) throw new Error('Изменился архив Firebase');
+          delete report.savedAt;
+          reports.push(report);
+        }
+        saving = true;
+        setLoginMessage('Копирую отчёты на сервер…');
+        await reportServer.save(reports, true);
+        await showArchiveMonths();
+        setLoginMessage('Скопировано месяцев: ' + reports.length + '. Оригиналы сохранены в Firebase.');
+      } catch (error) {
+        setLoginMessage(saving ? 'Проверьте архив перед повтором. ' + cloudReportError(error) :
+          'Не удалось прочитать Firebase. На сервер ничего не отправлено.', true);
+      } finally {
+        loginReports.disabled = loginCancel.disabled = false;
+        loginSubmit.disabled = !loginCatalog.length;
+      }
+    });
+
     loginCancel.addEventListener('click', () => loginDialog.close());
     loginDialog.addEventListener('cancel', event => {
       if (loginCancel.disabled) event.preventDefault();
     });
     loginDialog.addEventListener('close', () => {
-      if (!loginDialog.open) loginForm.reset();
+      if (loginDialog.open) return;
+      loginForm.reset();
+      if (!STATE.managerCanUpload && !STATE.staffEmployees) reportServer.logout();
     });
 
-    loginForm.addEventListener('submit', async event => {
-      event.preventDefault();
-      if (loginSubmit.disabled) return;
-      const checked = new Set(new FormData(loginForm).getAll('cloudReport'));
-      const selected = loginCatalog.filter(item => checked.has(item.id));
-      const forUpload = loginDialog.dataset.action === 'upload';
-      if (!forUpload && !selected.length) {
-        setLoginMessage('Отметьте хотя бы один отчёт.', true);
-        loginReportOptions.querySelector('input')?.focus();
-        return;
+    async function verifyLogin(forUpload) {
+      if (reportServer.active && loginName.disabled) {
+        if (!reportServer.user) setLoginMessage('Сеанс завершён. Закройте окно и войдите снова.', true);
+        return reportServer.user;
       }
-      const words = nameWords(loginName.value);
-      if (words.length !== 2) {
+      const name = loginName.value.trim();
+      const words = nameWords(name);
+      if (reportServer.active ? words.length < 2 : words.length !== 2) {
         setLoginMessage('Введите имя и фамилию.', true);
         loginName.focus();
+        return;
+      }
+      setLoginMessage('Проверяю пароль…');
+      if (reportServer.active) {
+        await reportServer.login(name, loginPassword.value);
+        loginPassword.value = '';
+        if (!forUpload) {
+          await showArchiveMonths();
+          return;
+        }
+        if (reportServer.user.role === 'manager') {
+          showCredentials(false);
+          loginTitle.textContent = 'Загрузка на сервер';
+          loginSubmit.textContent = 'Выбрать Excel';
+          setLoginMessage('Отчёт будет сохранён на sokol-analytics.ru');
+          loginSubmit.focus();
+          return;
+        }
+        reportServer.logout();
+        setLoginMessage('Для выгрузки нужен вход руководителя.', true);
         return;
       }
       if (!globalThis.crypto?.subtle) {
@@ -5794,25 +6052,37 @@ re2js/build/index.js:
         return;
       }
       const role = words.some(word => managerSurnames.has(word)) ? 'manager' : 'employee';
-      loginSubmit.disabled = loginCancel.disabled = loginReports.disabled = true;
-      setLoginMessage('Проверяю пароль…');
-      try {
-        const passwordMatches = await verifyReportPassword(loginPassword.value, role);
-        loginPassword.value = '';
-        if (!passwordMatches) {
-          setLoginMessage('Неверная фамилия или пароль.', true);
-          loginPassword.focus();
-          return;
-        }
+      if (!await verifyReportPassword(loginPassword.value, role)) {
+        setLoginMessage('Неверная фамилия или пароль.', true);
+        loginPassword.focus();
+        return;
+      }
+      return { name, role };
+    }
 
+    loginForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (loginSubmit.disabled) return;
+      const forUpload = loginDialog.dataset.action === 'upload';
+      const checked = new Set(new FormData(loginForm).getAll('cloudReport'));
+      const selected = loginCatalog.filter(item => checked.has(item.id));
+      if (!loginReports.hidden && !selected.length) {
+        setLoginMessage('Отметьте хотя бы один отчёт.', true);
+        loginReportOptions.querySelector('input')?.focus();
+        return;
+      }
+      loginSubmit.disabled = loginCancel.disabled = loginReports.disabled = true;
+      try {
+        const user = await verifyLogin(forUpload);
+        if (!user) return;
+        const { role } = user;
+        const words = nameWords(user.name);
         if (forUpload) {
           if (role !== 'manager') {
             setLoginMessage('Для выгрузки нужен вход руководителя.', true);
             return;
           }
-          STATE.managerCanUpload = true;
-          loginDialog.close();
-          cloudReportInput.click();
+          chooseReportUpload();
           return;
         }
 
@@ -5860,12 +6130,13 @@ re2js/build/index.js:
         setLoginMessage(cloudReportError(error), true);
       } finally {
         loginPassword.value = '';
-        loginSubmit.disabled = loginCancel.disabled = loginReports.disabled = false;
+        loginCancel.disabled = loginReports.disabled = false;
+        loginSubmit.disabled = !loginReports.hidden && !loginCatalog.length;
       }
     });
 
     document.getElementById('reportLogout').addEventListener('click', () => {
-      // Reload to clear the opened report, chart data and all report filters.
+      reportServer.logout();
       window.location.reload();
     });
 
@@ -5888,7 +6159,6 @@ re2js/build/index.js:
       day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Moscow'
     });
     const cloudTextEncoder = new TextEncoder();
-    const cloudMonthPattern = /^\d{4}-(0[1-9]|1[0-2])$/;
     let cloudDb;
     let pendingCloudCatalog;
 
@@ -5898,15 +6168,11 @@ re2js/build/index.js:
     }
 
     function cloudReportError(error) {
+      if (reportServer.active) return reportServer.message(error);
       if (error.code === 'permission-denied') return 'Firestore не разрешает доступ к архиву отчётов.';
       if (error.code === 'report-conflict') return 'Отчёт изменился во время выгрузки. Проверьте актуальную версию перед повтором.';
       if (error.code === 'report-too-large') return 'Отчёт превышает лимит Firestore даже после сжатия.';
       return 'Не удалось обратиться к облачному архиву.';
-    }
-
-    function getReportDateRange(report) {
-      const dates = getReportPeriodDates(report);
-      return dates.length ? `${fmtDate(dates[0]).slice(0, 5)}-${fmtDate(dates.at(-1)).slice(0, 5)}` : '';
     }
 
     function cloudMetadataUrl(path) {
@@ -5979,7 +6245,8 @@ re2js/build/index.js:
       return { reports, legacyOnly };
     }
 
-    function getCloudReportCatalog() {
+    function getCloudReportCatalog(fromFirebase = false) {
+      if (!fromFirebase && reportServer.active) return reportServer.catalog();
       pendingCloudCatalog ??= loadCloudReportCatalog().finally(() => { pendingCloudCatalog = null; });
       return pendingCloudCatalog;
     }
@@ -5994,9 +6261,10 @@ re2js/build/index.js:
       try {
         const { reports } = await getCloudReportCatalog();
         if (opened !== STATE.reports) return;
-        cloudUpdateNotice.hidden = !reports.some(({ month, savedAt }) =>
+        cloudUpdateNotice.hidden = !reports.some(({ month, savedAt, version }) =>
           !STATE.catalogMonths.has(month) ||
-          new Date(savedAt).getTime() > opened.get(month)?.savedAt?.getTime()
+          (opened.has(month) && (reportServer.active ? version !== opened.get(month).serverVersion :
+            new Date(savedAt).getTime() > opened.get(month).savedAt?.getTime()))
         );
       } catch {
         // Keep the opened data available and retry on the next check.
@@ -6191,11 +6459,8 @@ re2js/build/index.js:
         ? SokolCloud.compression.decompressFromUint8Array(saved.payload.toUint8Array())
         : saved.payload;
       const report = JSON.parse(json);
-      if (!report?.ref?.vmtp || !cloudMonthPattern.test(report.activeYM) ||
-          (id !== 'latest' && report.activeYM !== id) ||
-          !['allDates', 'leads', 'calls', 'visits', 'consents', 'salonConsents', 'fixes'].every(key => Array.isArray(report[key]))) {
-        throw new Error('Invalid cloud report data');
-      }
+      report.fileName = saved.fileName;
+      validateReport(report, id);
       // В предыдущей версии часть доработок одного файла сохранялась в соседних месяцах.
       if (!report.archiveNote && !report.workbookMonth && Array.isArray(report.otherMonths)) {
         for (const period of report.otherMonths) {
@@ -6205,7 +6470,7 @@ re2js/build/index.js:
           }
         }
       }
-      return { ...report, fileName: saved.fileName, savedAt: saved.savedAt.toDate() };
+      return { ...report, savedAt: saved.savedAt.toDate() };
     }
 
     function setCloudStatus(message, isError = false) {
@@ -6230,16 +6495,19 @@ re2js/build/index.js:
           setCloudStatus(`Не удалось открыть Excel. ${error.message}`, true);
           return;
         }
-        if (!await saveCloudReports(reports)) {
+        if (reportServer.active) setCloudStatus('Сохраняю отчёты на сервере…');
+        const saved = reportServer.active ? await reportServer.save(reports) : await saveCloudReports(reports);
+        if (!saved) {
           setCloudStatus('Замена отчёта отменена.');
           return;
         }
         const period = reports.length === 1 ? formatMonthHeader(reports[0].activeYM)
           : formatMonthHeader(reports.at(-1).activeYM) + ' – ' + formatMonthHeader(reports[0].activeYM);
-        setCloudStatus(`Сохранено в облаке — ${period}. Отчётов: ${reports.length}.`);
-        void showLatestCloudReportDetails();
+        const target = reportServer.active ? 'на сервере' : 'в облаке';
+        setCloudStatus(`Сохранено ${target} — ${period}. Отчётов: ${reports.length}.`);
+        if (!reportServer.active) void showLatestCloudReportDetails();
       } catch (error) {
-        console.error('Firestore report upload:', error);
+        console.error('Report upload:', error);
         setCloudStatus(cloudReportError(error), true);
       } finally {
         saveCloudReportButton.disabled = false;
@@ -14589,15 +14857,55 @@ function renderOutboundCompare() {
     }
   
     cloudReportButton.addEventListener('click', () => showReportLogin());
-    if (navigator.onLine) {
-      showLatestCloudReportDetails();
-    } else {
-      cloudReportDetails.textContent = 'Облачный отчёт доступен при подключении к интернету.';
-      window.addEventListener('online', showLatestCloudReportDetails, { once: true });
+    const chooseFirebase = document.getElementById('chooseFirebase');
+    const retryStorage = document.getElementById('retryStorage');
+
+    function activateArchive() {
+      retryStorage.hidden = chooseFirebase.hidden = true;
+      saveCloudReportButton.disabled = cloudReportButton.disabled = false;
+      if (reportServer.active) {
+        cloudReportButton.textContent = 'Войти в архив сервера';
+        saveCloudReportButton.textContent = 'Выгрузить отчёт на сервер';
+        cloudReportDetails.textContent = 'sokol-analytics.ru · Выберите месяцы после входа.';
+      } else {
+        cloudReportButton.textContent = 'Войти с отчётом из облака';
+        saveCloudReportButton.textContent = 'Выгрузить отчёт в облако';
+        cloudReportDetails.textContent = 'Проверяю архив Firebase…';
+        void showLatestCloudReportDetails();
+      }
     }
 
+    async function connectArchive() {
+      retryStorage.hidden = chooseFirebase.hidden = true;
+      saveCloudReportButton.disabled = true;
+      saveCloudReportButton.textContent = 'Проверяю архив…';
+      cloudReportDetails.textContent = 'Проверяю подключение к архиву…';
+      try {
+        await reportServer.detect();
+        activateArchive();
+      } catch {
+        cloudReportDetails.textContent = 'Нет связи с sokol-analytics.ru. Можно открыть Excel локально или выбрать прежний архив.';
+        retryStorage.hidden = chooseFirebase.hidden = false;
+        saveCloudReportButton.disabled = false;
+        saveCloudReportButton.textContent = 'Подключить архив';
+      }
+    }
+
+    retryStorage.addEventListener('click', connectArchive);
+    chooseFirebase.addEventListener('click', activateArchive);
+    void connectArchive();
+    window.addEventListener('pagehide', () => reportServer.logout());
+    window.addEventListener('pageshow', event => {
+      if (event.persisted && reportServer.active) location.reload();
+    });
+
     saveCloudReportButton.addEventListener('click', () => {
-      if (STATE.managerCanUpload) cloudReportInput.click();
+      if (cloudReportButton.disabled) {
+        if (!STATE.data) return void connectArchive();
+        if (!window.confirm('Сервер недоступен. Использовать архив Firebase для этой вкладки?')) return;
+        activateArchive();
+      }
+      if (STATE.managerCanUpload && (!reportServer.active || reportServer.user?.role === 'manager')) cloudReportInput.click();
       else void showReportLogin(true);
     });
 
