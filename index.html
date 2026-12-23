@@ -2247,7 +2247,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
               <g fill="#354455"><circle cx="12" cy="21" r="1.1"/><circle cx="20" cy="20" r="1.1"/></g>
               <ellipse cx="16" cy="23" rx="2.4" ry="1.7" fill="#d78d77"/>
             </svg>
-          </button><span class="report-version" title="Версия отчёта">v1.13.0</span></div>
+          </button><span class="report-version" title="Версия отчёта">v1.13.1</span></div>
         <h1>Аналитический отчёт колл-центра</h1>
       </div>
     </div>
@@ -5964,44 +5964,92 @@ const reportServer = (() => {
       }
     }
 
+    async function copyFirebaseMonths(missing) {
+      const { caption, bar } = showLoginProgress('Копирую отчёты…');
+      bar.max = missing.length;
+      bar.value = 0;
+      let saved = 0;
+      const issues = [];
+      for (const [index, entry] of missing.entries()) {
+        const month = formatMonthHeader(entry.month);
+        const step = (index + 1) + ' из ' + missing.length + ' · ' + month;
+        caption.textContent = step + ' · Читаю Firebase…';
+        let report;
+        try {
+          report = await readCloudReport(entry.id);
+          if (report?.activeYM !== entry.month) throw new Error('Изменился архив Firebase');
+        } catch {
+          issues.push(month + ' — не удалось прочитать Firebase.');
+          break;
+        }
+
+        // Отправляем только текущий месяц и запрещаем замену, даже если архив изменился после проверки.
+        delete report.savedAt;
+        caption.textContent = step + ' · Сохраняю на сервере…';
+        try {
+          await reportServer.save([report], true);
+          saved++;
+        } catch (error) {
+          if (error.code === 413) issues.push(month + ' — превышен лимит размера запроса (413).');
+          else if (error.code === 409) issues.push(month + ' — уже есть на сервере, пропущен.');
+          else if (error.name === 'TypeError' || error.name === 'TimeoutError') {
+            // Соединение могло закрыться и до получения кода 413, и после успешной записи.
+            try {
+              const { reports } = await reportServer.catalog();
+              const present = reports.some(item => item.month === entry.month);
+              issues.push(month + (present ? ' — уже есть на сервере.' : ' — сервер не подтвердил загрузку.'));
+            } catch (checkError) {
+              issues.push(month + ' — ' + cloudReportError(checkError));
+              break;
+            }
+          } else {
+            issues.push(month + ' — ' + cloudReportError(error));
+            break;
+          }
+        }
+        bar.value = index + 1;
+      }
+      return { saved, issues };
+    }
+
     importFirebase.addEventListener('click', async () => {
-      if (reportServer.user?.role !== 'manager') return;
+      if (reportServer.user?.role !== 'manager' || loginReports.disabled) return;
       loginReports.disabled = loginSubmit.disabled = loginCancel.disabled = true;
       setLoginMessage('Сравниваю архивы…');
-      let saving = false;
       try {
-        const source = await getCloudReportCatalog(true);
-        const existing = new Set(loginCatalog.map(entry => entry.month));
+        const current = await reportServer.catalog();
+        const existing = new Set(current.reports.map(entry => entry.month));
+        let source;
+        try {
+          source = await getCloudReportCatalog(true);
+        } catch {
+          setLoginMessage('Не удалось получить список месяцев из Firebase. Повторите попытку.', true);
+          return;
+        }
         const missing = source.reports.filter(entry => !existing.has(entry.month));
         if (!missing.length) {
+          await showArchiveMonths();
           setLoginMessage('В доступном архиве Firebase нет новых месяцев.');
           return;
         }
         const list = missing.map(entry => formatMonthHeader(entry.month)).join(', ');
-        if (!window.confirm('Скопировать из Firebase на сервер?\n' + list +
+        if (!window.confirm('Скопировать из Firebase на сервер по одному месяцу?\n' + list +
             '\nСуществующие месяцы не заменятся. Оригиналы останутся в Firebase.')) {
           setLoginMessage('Копирование отменено.');
           return;
         }
-        const reports = [];
-        for (const entry of missing) {
-          setLoginMessage('Читаю Firebase · ' + formatMonthHeader(entry.month));
-          const report = await readCloudReport(entry.id);
-          if (report?.activeYM !== entry.month) throw new Error('Изменился архив Firebase');
-          delete report.savedAt;
-          reports.push(report);
-        }
-        saving = true;
-        setLoginMessage('Копирую отчёты на сервер…');
-        await reportServer.save(reports, true);
-        await showArchiveMonths();
-        setLoginMessage('Скопировано месяцев: ' + reports.length + '. Оригиналы сохранены в Firebase.');
+        setLoginMessage('Оставьте окно открытым до завершения копирования.');
+        const { saved, issues } = await copyFirebaseMonths(missing);
+        if (reportServer.user) await showArchiveMonths();
+        const summary = 'Скопировано месяцев: ' + saved + ' из ' + missing.length + '. ';
+        setLoginMessage(summary + (issues.length ? issues.join(' ') +
+          ' При повторе уже сохранённые месяцы будут пропущены.' : 'Оригиналы сохранены в Firebase.'), issues.length > 0);
       } catch (error) {
-        setLoginMessage(saving ? 'Проверьте архив перед повтором. ' + cloudReportError(error) :
-          'Не удалось прочитать Firebase. На сервер ничего не отправлено.', true);
+        setLoginMessage(cloudReportError(error), true);
       } finally {
+        loginProgress.hidden = true;
         loginReports.disabled = loginCancel.disabled = false;
-        loginSubmit.disabled = !loginCatalog.length;
+        loginSubmit.disabled = !loginCatalog.length || !reportServer.user;
       }
     });
 
