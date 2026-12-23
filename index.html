@@ -2247,7 +2247,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
               <g fill="#354455"><circle cx="12" cy="21" r="1.1"/><circle cx="20" cy="20" r="1.1"/></g>
               <ellipse cx="16" cy="23" rx="2.4" ry="1.7" fill="#d78d77"/>
             </svg>
-          </button><span class="report-version" title="Версия отчёта">v1.13.1</span></div>
+          </button><span class="report-version" title="Версия отчёта">v1.13.2</span></div>
         <h1>Аналитический отчёт колл-центра</h1>
       </div>
     </div>
@@ -13797,14 +13797,16 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
       content.append(next.content);
     }
 
-    function winterHistory(allDates, activeDates, visits, employees, planDays) {
+    function winterHistory(allDates, activeDates, visits, employees, planDays, dailyVisits) {
       const staff = new Set(employees.map(emp => emp.name));
       const counts = new Map(allDates.map(date => [date, new Map()]));
       let last = activeDates.at(-1) || '';
-      for (const visit of visits) {
+      for (const visit of dailyVisits ?? visits) {
         const day = counts.get(visit.date);
-        if (!day || !staff.has(visit.staff) || !countsAsVisit(visit)) continue;
-        day.set(visit.staff, (day.get(visit.staff) || 0) + 1);
+        if (!day || !staff.has(visit.staff)) continue;
+        const count = dailyVisits ? visit.count : Number(countsAsVisit(visit));
+        if (!count) continue;
+        day.set(visit.staff, (day.get(visit.staff) || 0) + count);
         if (visit.date > last) last = visit.date;
       }
       let activeDays = 0, total = 0;
@@ -14437,11 +14439,31 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
       dialog.showModal();
     }
 
+    function staffTeamDashboard(report, team, profile, period) {
+      const { planDays, activeDays } = period;
+      const average = row => ({
+        ...row,
+        dealConversion: row.dealConversion.toFixed(1) + '%',
+        forecastPct: row.meanPlanRatio * planDays / activeDays * 100
+      });
+      return {
+        ...period, profile,
+        history: winterHistory(report.allDates, team.activeDates, null, team.profiles, planDays, team.dailyVisits),
+        profiles: team.profiles.map(({ name, plan, vis }) => ({
+          name, plan, vis, forecastPct: plan > 0 ? vis / activeDays * planDays / plan * 100 : 0
+        })),
+        kcAvg: average(team.kcAvg),
+        groupAvgs: team.groupAvg ? { [profile.sv]: average(team.groupAvg) } : {}
+      };
+    }
+
     function buildStaffDashboard(report, employee) {
       if (employee.inbound) return buildInboundDashboard(report, employee);
       const { allDates, ref, leads, calls, visits, consents, fixes } = report;
-      const activeDatesList = outboundDates(report);
-      const { planDays, activeDays, remCalendarDays } = visitPlanPeriod(report, activeDatesList);
+      const team = report.serverVersion && report.team;
+      const activeDatesList = team ? team.activeDates : outboundDates(report);
+      const period = visitPlanPeriod(report, activeDatesList);
+      const { planDays, activeDays, remCalendarDays } = period;
 
       const employees = Object.values(ref.vmtp);
 
@@ -14498,6 +14520,9 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
         };
       };
 
+      if (team) return staffTeamDashboard(report, team, calcEmpRaw(employee), period);
+      // Старый API возвращает только личные строки. Они не описывают календарь или итоги КЦ.
+      if (report.serverVersion) return { profile: calcEmpRaw(employee), teamMissing: true };
       const profiles = employees.map(calcEmpRaw);
       const regProfiles = profiles.filter((profile, i) =>
         String(employees[i].status || '').toLowerCase() === 'штатный' && profile.shifts > 0
@@ -14566,7 +14591,7 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
       }
       const u = pkg.profile;
 
-      const gAvg = (pkg.groupAvgs && pkg.groupAvgs[u.sv]) ? pkg.groupAvgs[u.sv] : pkg.kcAvg;
+      const gAvg = pkg.groupAvgs?.[u.sv] ?? pkg.kcAvg;
       const kAvg = pkg.kcAvg;
       const benchmark = avg => avg?.cleanConv == null
         ? '<span title="Нет штатных сотрудников с учтёнными сменами">—</span>'
@@ -14590,12 +14615,12 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
       document.getElementById('tabContent').innerHTML = `
         <div class="filters-card" style="justify-content:space-between;align-items:center;">
           <div>
-            <div style="font-size:11px;font-weight:700;color:#be123c;text-transform:uppercase;letter-spacing:0.8px;">Личный кабинет сотрудника • Группа: <span data-staff-group></span></div>
+            <div style="font-size:11px;font-weight:700;color:#be123c;text-transform:uppercase;letter-spacing:0.8px;">Личный кабинет сотрудника ${pkg.teamMissing ? '' : '• Группа: <span data-staff-group></span>'}</div>
             <div style="font-size:20px;font-weight:800;color:#18181b;margin-top:2px;" id="staffDashboardName" tabindex="-1"></div>
           </div>
           <button type="button" id="deerEntry" disabled aria-haspopup="dialog">Кастомизация оленя 🦌 <span>Загрузка…</span></button>
           <div style="display:flex;gap:10px;align-items:center;">
-            <span style="font-size:12px;color:#52525b;">Отработано смен: <b>${u.shifts}</b> • Осталось дней по плану: <b>${pkg.remCalendarDays} дн.</b> (~${remShifts} см.)</span>
+            <span style="font-size:12px;color:#52525b;">Отработано смен: <b>${u.shifts}</b>${pkg.teamMissing ? '' : ` • Осталось дней по плану: <b>${pkg.remCalendarDays} дн.</b> (~${remShifts} см.)`}</span>
           </div>
         </div>
 
@@ -14605,11 +14630,11 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
             <div class="kpi-value">${numFmt(u.vis)} <span style="font-size:15px;color:var(--text-muted);font-weight:500;">/ ${numFmt(u.plan)}</span></div>
             <div class="kpi-sub"><span>Выполнено: <b>${u.plan > 0 ? ((u.vis / u.plan) * 100).toFixed(1) + '%' : '—'}</b></span><span>В смену: <b>${uVisShift.toFixed(2)} виз.</b></span></div>
           </div>
-          <div class="kpi-card">
+          ${pkg.teamMissing ? `<div class="kpi-card" role="status">Для прогноза, упряжки и сравнения с КЦ нужно обновить сервер отчётов до v2.9.1 или новее.</div>` : `<div class="kpi-card">
             <div class="kpi-title">Мой прогноз выполнения</div>
             <div class="kpi-value" style="color:${fColor};">${u.plan > 0 ? u.forecastPct.toFixed(1) + '%' : '—'}</div>
             <div class="kpi-sub"><span>Ожидается: <b>${Math.round((u.vis / pkg.activeDays) * pkg.planDays)} виз.</b></span><span>${u.plan > 0 && remVis > 0 ? `Нужно: <b>${needPerShift.toFixed(1)} виз./см</b>` : 'План в графике'}</span></div>
-          </div>
+          </div>`}
           <div class="kpi-card">
             <div class="kpi-title">Холодные / Ликвидные</div>
             <div class="kpi-value">${numFmt(u.cold)} <span style="font-size:15px;color:var(--success)">(${numFmt(u.liquid)} ликв.)</span></div>
@@ -14621,7 +14646,7 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
             <div class="kpi-sub"><span>Доезд: <b>${uDoezd.toFixed(1)}%</b></span><span>Отвеч. ≥40с: <b>${numFmt(u.answered)}</b> (${uAnsShift.toFixed(1)}/см)</span></div>
           </div>
         </div>
-        <div id="winterFlightMount"></div>
+        ${pkg.teamMissing ? '' : `<div id="winterFlightMount"></div>
         <div class="section-card">
           <div class="section-header">
             <h3>Мои показатели в сравнении со средними по группе и КЦ</h3>
@@ -14649,7 +14674,7 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
               </tbody>
             </table>
           </div>
-        </div>
+        </div>`}
 
         <div class="section-card">
           <div class="section-header">
@@ -14702,7 +14727,7 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
         }
       }
       staffName.focus();
-      mountWinterFlight(pkg);
+      if (!pkg.teamMissing) mountWinterFlight(pkg);
       document.getElementById('deerEntry').onclick = openDeerWardrobe;
       syncDeerEntry();
     }
