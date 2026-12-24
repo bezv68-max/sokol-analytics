@@ -2281,7 +2281,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
               <g fill="#354455"><circle cx="12" cy="21" r="1.1"/><circle cx="20" cy="20" r="1.1"/></g>
               <ellipse cx="16" cy="23" rx="2.4" ry="1.7" fill="#d78d77"/>
             </svg>
-          </button><span class="report-version" title="Версия отчёта">v1.14.0</span></div>
+          </button><span class="report-version" title="Версия отчёта">v1.14.1</span></div>
         <h1>Аналитический отчёт колл-центра</h1>
       </div>
     </div>
@@ -11831,6 +11831,18 @@ const reportServer = (() => {
 
 
 
+    const inboundSpamMax = 7;
+    const inboundSpamLabel = `≤${inboundSpamMax} с`;
+    const inboundMissLabel = `>${inboundSpamMax} с`;
+
+    function isInboundSpam(call) {
+      return call.status === 'Пропущенный звонок' && call.sec <= inboundSpamMax;
+    }
+
+    function isInboundMiss(call) {
+      return call.status === 'Пропущенный звонок' && call.sec > inboundSpamMax;
+    }
+
     function buildInboundDashboard(report, profile) {
       const days = inboundRows(report, 'masha', false, profile);
       const hours = inboundRows(report, 'masha', false, profile, true);
@@ -11900,8 +11912,8 @@ const reportServer = (() => {
       content.insertAdjacentHTML('beforeend', `
         <div class="kpi-grid">
           ${card('Принято мной', numFmt(t.inAcc), (t.inAcc / days.length).toFixed(1) + ' за смену')}
-          ${card('Доля принятых', rate(t) + inboundBonusBadge(t), numFmt(t.inAll - t.inSpam) + ' входящих без коротких')}
-          ${card('Пропуски линии от 5 с', numFmt(t.inMiss), 'Обрывы до 5 с: ' + numFmt(t.inSpam))}
+          ${card('Доля принятых', rate(t) + inboundBonusBadge(t), numFmt(t.inAll - t.inSpam) + ' входящих без спама')}
+          ${card(`Пропуски линии ${inboundMissLabel}`, numFmt(t.inMiss), `Спам ${inboundSpamLabel}: ` + numFmt(t.inSpam))}
           ${card('На входящих, мин', numFmt(Math.round(t.inMinNum)), average(t) + ' мин за разговор')}
           ${card('Мои исходящие', numFmt(t.outAll), 'От 40 с: ' + numFmt(t.out40))}
         </div>
@@ -11910,7 +11922,7 @@ const reportServer = (() => {
             <div class="toggle-group"><button class="toggle-btn active" type="button">По дням</button>
               <button class="toggle-btn" type="button">По часам</button></div>
           </div>
-          <p style="font-size:13px;color:var(--text-muted);line-height:1.5">Учитываем только рабочее время по графику. Пропуски относятся ко всей линии в вашу смену. В долю принятых не входят обрывы короче 5 секунд и звонки, на которые ответили коллеги.</p>
+          <p style="font-size:13px;color:var(--text-muted);line-height:1.5">Учитываем только рабочее время по графику. Пропуски относятся ко всей линии в вашу смену. В долю принятых не входят пропущенные звонки длительностью до ${inboundSpamMax} секунд включительно и звонки, на которые ответили коллеги.</p>
           <div class="table-wrap"><table></table></div>
         </div>`);
       bindInboundBonus(content);
@@ -11929,7 +11941,7 @@ const reportServer = (() => {
           <td>${row.inMinNum.toFixed(1)}</td><td>${average(row)}</td><td>${row.outAll}</td><td>${row.out40}</td>`;
         content.querySelector('table').innerHTML = `
           <thead><tr><th>${byHour ? 'Час за месяц' : 'Дата'}</th><th>Входящие</th><th>Принято</th><th>Доля</th>
-            <th>Пропуски ≥ 5 с</th><th>Обрывы &lt; 5 с</th><th>Входящие, мин</th><th>Мин за разговор</th><th>Исходящие</th><th>Из них ≥ 40 с</th></tr></thead>
+            <th>Пропуски ${inboundMissLabel}</th><th>Спам ${inboundSpamLabel}</th><th>Входящие, мин</th><th>Мин за разговор</th><th>Исходящие</th><th>Из них ≥ 40 с</th></tr></thead>
           <tbody>${rows.map(row => `<tr><td>${label(row.date)}</td>
             <td style="background:linear-gradient(to right,#ffe4e6 ${100 * row.inAll / peak}%,transparent 0)">${row.inAll}</td>${cells(row)}</tr>`).join('')}</tbody>
           <tfoot><tr><td>Итого</td><td>${t.inAll}</td>${cells(t)}</tr></tfoot>`;
@@ -12002,11 +12014,9 @@ const reportServer = (() => {
 
 
 
-        // Пропущенные (>=5с) и Спам / короткие обрывы (<5с)
+        const inMiss = inAll.filter(isInboundMiss);
 
-        const inMiss = inAll.filter(c => c.status === 'Пропущенный звонок' && c.sec >= 5);
-
-        const inSpam = inAll.filter(c => c.status === 'Пропущенный звонок' && c.sec < 5);
+        const inSpam = inAll.filter(isInboundSpam);
 
 
 
@@ -12144,11 +12154,11 @@ const reportServer = (() => {
 
           <div class="kpi-card">
 
-            <div class="kpi-title">Пропущенные (≥ 5 сек)</div>
+            <div class="kpi-title">Пропущенные (${inboundMissLabel})</div>
 
             <div class="kpi-value" style="color:var(--primary)">${numFmt(totMiss)}</div>
 
-            <div class="kpi-sub"><span>Доля (без спама): <b>${pct(totMiss, totIn - totSpam)}</b></span><span>Спам (&lt;5с): <b>${numFmt(totSpam)}</b></span></div>
+            <div class="kpi-sub"><span>Доля (без спама): <b>${pct(totMiss, totIn - totSpam)}</b></span><span>Спам (${inboundSpamLabel}): <b>${numFmt(totSpam)}</b></span></div>
 
           </div>
 
@@ -12178,7 +12188,7 @@ const reportServer = (() => {
 
         <div class="section-card">
 
-          <div class="section-header"><h3>Динамика входящих звонков (Принятые и Пропущенные ≥5с)</h3></div>
+          <div class="section-header"><h3>Динамика входящих звонков (Принятые и Пропущенные ${inboundMissLabel})</h3></div>
 
           <div class="chart-box" style="height:230px;"><canvas id="mainChart"></canvas></div>
 
@@ -12300,7 +12310,7 @@ const reportServer = (() => {
 
                       <th class="col-date col-sep">Дата</th>
 
-                      <th>Вход.</th><th>Принят.</th><th>Пропущ. (≥5с)</th><th class="col-sep">Спам (&lt;5с)</th>
+                      <th>Вход.</th><th>Принят.</th><th>Пропущ. (${inboundMissLabel})</th><th class="col-sep">Спам (${inboundSpamLabel})</th>
 
                       <th>% принят.</th><th class="${!isAll ? 'col-sep' : ''}">% проп.</th>
 
@@ -12374,7 +12384,7 @@ const reportServer = (() => {
 
               <div style="margin-top:10px;font-size:11.5px;color:#64748b;line-height:1.45;">
 
-                • <b>Пропущ. (≥5с):</b> вызовы от 5 сек без ответа • <b>Спам (&lt;5с):</b> короткие сбросы до 5 сек (Вход. = Принят. + Пропущ. + Спам) • <b>% принят. / % проп.:</b> рассчитываются от целевых звонков за вычетом спама (Вход. − Спам).
+                • <b>Пропущ. (${inboundMissLabel}):</b> звонки без ответа дольше ${inboundSpamMax} секунд • <b>Спам (${inboundSpamLabel}):</b> короткие сбросы до ${inboundSpamMax} секунд включительно (Вход. = Принят. + Пропущ. + Спам) • <b>% принят. / % проп.:</b> рассчитываются от целевых звонков за вычетом спама (Вход. − Спам).
 
               </div>
 
@@ -12402,9 +12412,9 @@ const reportServer = (() => {
 
                     <div style="width:${accShareAll}%;background:#10b981;" title="Принятые: ${accShareAll}%"></div>
 
-                    <div style="width:${missShareAll}%;background:#e11d48;" title="Пропущенные ≥5с: ${missShareAll}%"></div>
+                    <div style="width:${missShareAll}%;background:#e11d48;" title="Пропущенные ${inboundMissLabel}: ${missShareAll}%"></div>
 
-                    <div style="width:${spamShareAll}%;background:#94a3b8;" title="Спам <5с: ${spamShareAll}%"></div>
+                    <div style="width:${spamShareAll}%;background:#94a3b8;" title="Спам ${inboundSpamLabel}: ${spamShareAll}%"></div>
 
                   </div>
 
@@ -12420,7 +12430,7 @@ const reportServer = (() => {
 
                     <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:#fff1f2;border-radius:8px;">
 
-                      <span style="display:flex;align-items:center;gap:7px;color:#9f1239;font-weight:600;"><span style="width:9px;height:9px;border-radius:50%;background:#e11d48;"></span>Пропущенные (≥5с)</span>
+                      <span style="display:flex;align-items:center;gap:7px;color:#9f1239;font-weight:600;"><span style="width:9px;height:9px;border-radius:50%;background:#e11d48;"></span>Пропущенные (${inboundMissLabel})</span>
 
                       <span><b style="color:#9f1239;">${numFmt(totMiss)}</b> <span style="color:#be123c;font-size:11.5px;">(${missShareAll}% от всех / <b>${pct(totMiss, totClean)}</b> без спама)</span></span>
 
@@ -12428,7 +12438,7 @@ const reportServer = (() => {
 
                     <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;">
 
-                      <span style="display:flex;align-items:center;gap:7px;color:#475569;font-weight:600;"><span style="width:9px;height:9px;border-radius:50%;background:#94a3b8;"></span>Спам / сбросы (&lt;5с)</span>
+                      <span style="display:flex;align-items:center;gap:7px;color:#475569;font-weight:600;"><span style="width:9px;height:9px;border-radius:50%;background:#94a3b8;"></span>Спам / сбросы (${inboundSpamLabel})</span>
 
                       <span><b style="color:#334155;">${numFmt(totSpam)}</b> <span style="color:#64748b;font-size:11.5px;">(${spamShareAll}% от общего входа)</span></span>
 
@@ -12460,7 +12470,7 @@ const reportServer = (() => {
 
                         <div>Принято: <b>${numFmt(wdAcc)}</b> из <b>${numFmt(wdClean)}</b></div>
 
-                        <div>Пропущено ≥5с: <b style="color:#be123c;">${numFmt(wdMiss)}</b></div>
+                        <div>Пропущено ${inboundMissLabel}: <b style="color:#be123c;">${numFmt(wdMiss)}</b></div>
 
                       </div>
 
@@ -12480,7 +12490,7 @@ const reportServer = (() => {
 
                         <div>Принято: <b>${numFmt(weAcc)}</b> из <b>${numFmt(weClean)}</b></div>
 
-                        <div>Пропущено ≥5с: <b style="color:#be123c;">${numFmt(weMiss)}</b></div>
+                        <div>Пропущено ${inboundMissLabel}: <b style="color:#be123c;">${numFmt(weMiss)}</b></div>
 
                       </div>
 
@@ -12504,7 +12514,7 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
 
         { label: 'Принятые', data: rows.map(r => r.inAcc), borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.1)', fill: true, tension: 0.3 },
 
-        { label: 'Пропущенные (≥5с)', data: rows.map(r => r.inMiss), borderColor: '#be123c', backgroundColor: 'rgba(190,18,60,0.08)', fill: true, tension: 0.3 }
+        { label: `Пропущенные (${inboundMissLabel})`, data: rows.map(r => r.inMiss), borderColor: '#be123c', backgroundColor: 'rgba(190,18,60,0.08)', fill: true, tension: 0.3 }
 
       ]);
 
@@ -12578,9 +12588,9 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
 
         const inAcc = hc.filter(c => c.type === 'входящий' && c.status === 'Успешный звонок').length / denomDays;
 
-        const inMiss = hc.filter(c => c.status === 'Пропущенный звонок' && c.sec >= 5).length / denomDays;
+        const inMiss = hc.filter(isInboundMiss).length / denomDays;
 
-        const inSpam = hc.filter(c => c.status === 'Пропущенный звонок' && c.sec < 5).length / denomDays;
+        const inSpam = hc.filter(isInboundSpam).length / denomDays;
 
         const cleanIn = Math.max(0, inAll - inSpam);
 
@@ -12636,9 +12646,9 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
 
       const offAcc = offCalls.filter(c => c.type === 'входящий' && c.status === 'Успешный звонок').length / offDenom;
 
-      const offMiss = offCalls.filter(c => c.status === 'Пропущенный звонок' && c.sec >= 5).length / offDenom;
+      const offMiss = offCalls.filter(isInboundMiss).length / offDenom;
 
-      const offSpam = offCalls.filter(c => c.status === 'Пропущенный звонок' && c.sec < 5).length / offDenom;
+      const offSpam = offCalls.filter(isInboundSpam).length / offDenom;
 
       const offClean = offAcc + offMiss; const offAccPct = offClean > 0 ? (offAcc / offClean) * 100 : 0;
 
@@ -12722,9 +12732,9 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
 
           const avgAcc = cList.filter(c => c.type === 'входящий' && c.status === 'Успешный звонок').length / hmDenom;
 
-          const avgMiss = cList.filter(c => c.status === 'Пропущенный звонок' && c.sec >= 5).length / hmDenom;
+          const avgMiss = cList.filter(isInboundMiss).length / hmDenom;
 
-          const avgSpam = cList.filter(c => c.status === 'Пропущенный звонок' && c.sec < 5).length / hmDenom;
+          const avgSpam = cList.filter(isInboundSpam).length / hmDenom;
 
           if (avgIn > maxCellVal) maxCellVal = avgIn;
 
@@ -12916,9 +12926,9 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
 
                     <th>Принятые</th>
 
-                    <th>Пропущ. (≥5с)</th>
+                    <th>Пропущ. (${inboundMissLabel})</th>
 
-                    <th>Спам (&lt;5с)</th>
+                    <th>Спам (${inboundSpamLabel})</th>
 
                     <th>% принятых</th>
 
@@ -13000,7 +13010,7 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
 
             <div style="margin-top:10px;padding-top:8px;border-top:1px dashed #e2e8f0;font-size:11.5px;color:#64748b;line-height:1.45;">
 
-              • Учитываются рабочие смены сотрудника входящей линии • <b>Пропущ. (≥5с):</b> вызовы от 5 сек без ответа • <b>Спам (&lt;5с):</b> сбросы до 5 сек (% принятых считается без спама) • <b>Пик</b> — час максимальной нагрузки за смену • <b>19:00 – 10:00 (весь КЦ):</b> вечерние и утренние звонки вне смены без привязки к сотруднику (% принятых рассчитан без учёта спама <5с).
+              • Учитываются рабочие смены сотрудника входящей линии • <b>Пропущ. (${inboundMissLabel}):</b> звонки без ответа дольше ${inboundSpamMax} секунд • <b>Спам (${inboundSpamLabel}):</b> сбросы до ${inboundSpamMax} секунд включительно (% принятых считается без спама) • <b>Пик</b> — час максимальной нагрузки за смену • <b>19:00 – 10:00 (весь КЦ):</b> вечерние и утренние звонки вне смены без привязки к сотруднику (% принятых рассчитан без учёта спама ${inboundSpamLabel}).
 
             </div>
 
@@ -13076,9 +13086,9 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
 
                   <th>Принятые</th>
 
-                  <th>Пропущ. (≥5с)</th>
+                  <th>Пропущ. (${inboundMissLabel})</th>
 
-                  <th>Спам (&lt;5с)</th>
+                  <th>Спам (${inboundSpamLabel})</th>
 
                 </tr>
 
@@ -13188,7 +13198,7 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
 
               { label: 'Принятые', data: hourRows.map(r => +(r.inAcc.toFixed(1))), backgroundColor: '#10b981', borderRadius: 4 },
 
-              { label: 'Пропущенные (≥5с)', data: hourRows.map(r => +(r.inMiss.toFixed(1))), backgroundColor: '#be123c', borderRadius: 4 }
+              { label: `Пропущенные (${inboundMissLabel})`, data: hourRows.map(r => +(r.inMiss.toFixed(1))), backgroundColor: '#be123c', borderRadius: 4 }
 
             ]
 
