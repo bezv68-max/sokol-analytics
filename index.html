@@ -1743,7 +1743,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   }
 </style><style>
     #deerEntry { display:inline-flex; align-items:center; gap:9px; flex-wrap:wrap; padding:8px 12px; border:1px solid #fecdd3; border-radius:12px; background:#fff1f2; color:#9f1239; font-weight:700; cursor:pointer; }
-    #deerEntry span { background:white; padding:4px 8px; border-radius:8px; font-size:12px; }
+    #deerEntry .dw-balance { background:white; padding:4px 8px; border-radius:8px; font-size:12px; }
     #deerEntry:disabled { opacity:.65; cursor:default; }
     body:has(#deerWardrobe[open]) { overflow:hidden; }
     #deerWardrobe { --step:136px; --pad:24px; width:min(990px,96vw); max-width:96vw; max-height:92dvh; margin:auto; padding:0; border:none; border-radius:21px; color:#192438; background:white; box-shadow:0 24px 100px #1021404d; font-size:14px; overscroll-behavior:contain; scrollbar-width:thin; }
@@ -1752,7 +1752,31 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     #deerWardrobe button:focus-visible,#deerEntry:focus-visible { outline:3px solid #2087ca; outline-offset:2px; }
     #deerWardrobe button:disabled,#deerWardrobe[aria-busy] .dw-controls button { opacity:.52; cursor:not-allowed; }
     #deerWardrobe button:not(:disabled):hover,#deerEntry:hover { filter:brightness(.95); }
-    .dw-head { display:flex; justify-content:space-between; align-items:center; position:sticky; top:0; z-index:4; background:#fff; padding:17px var(--pad); border-bottom:1px solid #e7eaf0; }
+    .dw-promo {
+      display:flex; align-items:center; gap:13px; padding:10px 16px; border-radius:13px;
+      color:#fff; background:linear-gradient(110deg,#b80f34,#d61934 60%,#b4082d);
+      font-size:13px; line-height:1.35; text-align:left;
+    }
+    .dw-promo strong {
+      flex:none; padding:3px 9px; border-radius:9px; background:#fff1b9; color:#a50c27;
+      font-size:22px; font-weight:800; letter-spacing:-.03em; transform:rotate(-4deg);
+    }
+    .dw-promo b { font-size:16px; }
+    .dw-promo-detail { display:block; margin-top:1px; }
+    .dw-countdown {
+      display:flex; align-items:center; gap:10px; white-space:nowrap; margin-left:auto;
+      padding:7px 12px; border-radius:9px; background:#75051f66;
+    }
+    .dw-countdown b { font-size:18px; font-variant-numeric:tabular-nums; letter-spacing:.03em; }
+    #deerEntry:has(.dw-promo) { display:grid; grid-template-columns:1fr auto; gap:6px; padding:6px; }
+    #deerEntry .dw-promo { grid-column:1/-1; padding:5px 7px; border-radius:7px; gap:6px; }
+    #deerEntry .dw-promo b, #deerEntry .dw-promo strong { font-size:12px; }
+    #deerEntry .dw-promo strong { padding:1px 4px; border-radius:4px; }
+    #deerEntry .dw-promo-detail, #deerEntry .dw-countdown span, .dw-head .dw-countdown svg { display:none; }
+    #deerEntry .dw-countdown { padding:1px 4px; gap:4px; border-radius:5px; }
+    .dw-head .dw-promo { flex:0 0 100%; margin-top:12px; }
+    .dw-head > div { flex:1; min-width:0; }
+    .dw-head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; position:sticky; top:0; z-index:4; background:#fff; padding:17px var(--pad); border-bottom:1px solid #e7eaf0; }
     .dw-head h2 { font-size:21px; font-weight:800; letter-spacing:-.5px; margin:0 0 3px; }
     .dw-head small,.dw-controls small { font-size:12px; color:#58677d; }
     #deerWardrobe .dw-head button { width:34px; height:34px; flex:none; font-size:24px; background:#f1f4f8; color:#44526a; }
@@ -1797,7 +1821,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     .dw-controls small:not(:empty) { display:block; margin-top:6px; }
     .dw-result:not(:empty) { margin-top:12px; text-align:center; padding:10px; background:#ecf9f4; border-radius:12px; color:#0b634c; }
     #deerWardrobe .dw-result button { color:white; background:#08795b; padding:8px 12px; margin:3px 6px; }
-    .dw-result + .dw-collection { margin-top:20px; padding-top:18px; border-top:1px solid #e4e9f0; scroll-margin-top:86px; }
+    .dw-result + .dw-collection { margin-top:20px; padding-top:18px; border-top:1px solid #e4e9f0; }
     .dw-packs:first-child { margin-top:0; }
     .dw-collection h3 { margin:0; font-size:17px; }
     .dw-filters { display:flex; flex-wrap:wrap; margin:12px 0 15px; gap:6px; }
@@ -1818,6 +1842,9 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     @media(max-width:750px) {
       #deerWardrobe { --step:116px; --pad:13px; }
       .dw-head { padding-block:12px; }
+      .dw-head .dw-promo { padding:9px 11px; gap:8px; font-size:12px; margin-top:9px; }
+      .dw-head .dw-promo b { font-size:14px; }
+      .dw-head .dw-countdown { flex-direction:column; gap:1px; padding:5px 9px; }
       .dw-head h2 { font-size:18px; }
       .dw-stats { grid-template-columns:1fr 1.6fr; gap:8px; }
       .dw-stats>div { padding:10px; }
@@ -1829,6 +1856,13 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       #deerWardrobe .dw-controls button { min-height:64px; height:auto; font-size:13px; padding:7px; }
       #deerWardrobe .dw-filters button { padding:7px 9px; min-height:38px; font-size:12px; }
       .dw-reel { margin:12px 0; }
+    }
+    @media(max-width:540px) {
+      .dw-head .dw-promo { display:grid; grid-template-columns:auto 1fr; gap:7px 10px; }
+      .dw-head .dw-countdown { grid-column:1/-1; flex-direction:row; gap:9px; justify-content:center; width:100%; padding:3px; }
+    }
+    @media(max-height:500px) {
+      .dw-head:has(.dw-promo) { position:static; }
     }
     @media(prefers-reduced-motion:reduce) {
       #deerWardrobe .dw-winner[data-rarity=legendary] { animation:none; }
@@ -2247,7 +2281,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
               <g fill="#354455"><circle cx="12" cy="21" r="1.1"/><circle cx="20" cy="20" r="1.1"/></g>
               <ellipse cx="16" cy="23" rx="2.4" ry="1.7" fill="#d78d77"/>
             </svg>
-          </button><span class="report-version" title="Версия отчёта">v1.13.2</span></div>
+          </button><span class="report-version" title="Версия отчёта">v1.14.0</span></div>
         <h1>Аналитический отчёт колл-центра</h1>
       </div>
     </div>
@@ -6873,6 +6907,16 @@ const reportServer = (() => {
       const pools = Object.fromEntries(Object.keys(refunds).map(rarity =>
         [rarity, deerSkins.filter(skin => skin.rarity === rarity)]));
       const byId = new Map(deerSkins.map(skin => [skin.id, skin]));
+      const smesharikiPromo = Object.freeze({
+        start: Date.parse('2026-12-24T00:00:00+03:00'),
+        end: Date.parse('2026-12-25T00:00:00+03:00'),
+        multiplier: 2,
+        remainingMs() {
+          const now = Date.now();
+          return now >= this.start && now < this.end ? this.end - now : 0;
+        }
+      });
+      const promoWeight = smesharikiPromo.multiplier * pools.legendary.find(skin => skin.pack === 'classic').weight;
 
       function baseRarity(mode, roll) {
         if (roll < mode.common) return 'common';
@@ -6891,11 +6935,13 @@ const reportServer = (() => {
           if (random() < 0.5) return wish;
           pool = pool.filter(item => item !== wish);
         }
-        const total = pool.reduce((sum, skin) => sum + skin.weight, 0);
+        const promo = rarity === 'legendary' && smesharikiPromo.remainingMs() > 0;
+        const weight = skin => promo && skin.pack === 'smeshariki' ? promoWeight : skin.weight;
+        const total = pool.reduce((sum, skin) => sum + weight(skin), 0);
         let ticket = random() * total;
         for (const skin of pool) {
-          if (ticket < skin.weight) return skin;
-          ticket -= skin.weight;
+          ticket -= weight(skin);
+          if (ticket < 0) return skin;
         }
         return pool[pool.length - 1];
       }
@@ -6975,7 +7021,7 @@ const reportServer = (() => {
         })));
         return results;
       };
-      return Object.freeze({ draw, modes });
+      return Object.freeze({ draw, modes, smesharikiPromo });
     })();
 
     const deerGame = (() => {
@@ -14165,16 +14211,45 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
     window.previewDeerSkin.list = () => console.table(deerSkins.map(({id,name,rarity}) => ({id,name,rarity})));
 
 
+    function mountSmesharikiPromo(host) {
+      const promo = deerRoulette.smesharikiPromo;
+      if (!promo.remainingMs()) return;
+      const banner = document.createElement('span');
+      banner.className = 'dw-promo';
+      banner.innerHTML = `<strong>×${promo.multiplier}</strong>
+        <span><b>Легендарные Смешарики</b>
+          <span class="dw-promo-detail">Сегодня шанс выпадения вдвое выше, чем у легендарных оленей</span>
+        </span>
+        <span class="dw-countdown" title="До конца акции">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <circle cx="8" cy="8" r="6.8"/><path d="M8 4v4l3 2" stroke-linecap="round"/>
+          </svg>
+          <span>До конца акции</span>
+          <b role="timer" aria-label="До конца акции"></b>
+        </span>`;
+      host.append(banner);
+      const clock = banner.querySelector('[role="timer"]');
+      function tick() {
+        const ms = promo.remainingMs();
+        if (!banner.isConnected || !ms) return banner.remove();
+        const seconds = Math.ceil(ms / 1000);
+        clock.textContent = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
+          .map(value => String(value).padStart(2, '0')).join(':');
+        setTimeout(tick, ms % 1000 || 1000);
+      }
+      tick();
+    }
+
     function syncDeerEntry(error) {
       const entry = document.getElementById('deerEntry');
       const api = deerGame.personal();
       if (entry && error) {
         entry.disabled = true;
-        entry.querySelector('span').textContent = 'Профиль недоступен';
+        entry.querySelector('.dw-balance').textContent = 'Профиль недоступен';
       }
       if (!entry || !api) return;
       entry.disabled = false;
-      entry.querySelector('span').textContent = api.balance + ' согл.';
+      entry.querySelector('.dw-balance').textContent = api.balance + ' согл.';
     }
 
     document.getElementById('tabContent').addEventListener('click', event => {
@@ -14217,6 +14292,7 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
         <div class="dw-toast" role="status" hidden></div>`;
       document.getElementById('tabContent').append(dialog);
       const get = selector => dialog.querySelector(selector);
+      mountSmesharikiPromo(get('.dw-head'));
       const track = get('.dw-track');
       const grid = get('.dw-grid');
       const result = get('.dw-result');
@@ -14397,7 +14473,11 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
           filter = button.dataset.filter || 'all';
           collection(api?.profile);
           get('[data-filter="'+filter+'"]').focus({preventScroll:true});
-          if (action === 'choose') get('.dw-collection').scrollIntoView({block:'start'});
+          if (action === 'choose') {
+            const section = get('.dw-collection');
+            section.style.scrollMarginTop = get('.dw-head').offsetHeight + 'px';
+            section.scrollIntoView({block:'start'});
+          }
           return;
         }
         if (catalog) return;
@@ -14618,7 +14698,7 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
             <div style="font-size:11px;font-weight:700;color:#be123c;text-transform:uppercase;letter-spacing:0.8px;">Личный кабинет сотрудника ${pkg.teamMissing ? '' : '• Группа: <span data-staff-group></span>'}</div>
             <div style="font-size:20px;font-weight:800;color:#18181b;margin-top:2px;" id="staffDashboardName" tabindex="-1"></div>
           </div>
-          <button type="button" id="deerEntry" disabled aria-haspopup="dialog">Кастомизация оленя 🦌 <span>Загрузка…</span></button>
+          <button type="button" id="deerEntry" disabled aria-haspopup="dialog">Кастомизация оленя 🦌 <span class="dw-balance">Загрузка…</span></button>
           <div style="display:flex;gap:10px;align-items:center;">
             <span style="font-size:12px;color:#52525b;">Отработано смен: <b>${u.shifts}</b>${pkg.teamMissing ? '' : ` • Осталось дней по плану: <b>${pkg.remCalendarDays} дн.</b> (~${remShifts} см.)`}</span>
           </div>
@@ -14728,7 +14808,9 @@ drawLineChart(rows.map(r => r.date.slice(8, 10)), [
       }
       staffName.focus();
       if (!pkg.teamMissing) mountWinterFlight(pkg);
-      document.getElementById('deerEntry').onclick = openDeerWardrobe;
+      const entry = document.getElementById('deerEntry');
+      entry.onclick = openDeerWardrobe;
+      mountSmesharikiPromo(entry);
       syncDeerEntry();
     }
 
