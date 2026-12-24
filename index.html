@@ -2281,7 +2281,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
               <g fill="#354455"><circle cx="12" cy="21" r="1.1"/><circle cx="20" cy="20" r="1.1"/></g>
               <ellipse cx="16" cy="23" rx="2.4" ry="1.7" fill="#d78d77"/>
             </svg>
-          </button><span class="report-version" title="Версия отчёта">v1.14.1</span></div>
+          </button><span class="report-version" title="Версия отчёта">v1.14.2</span></div>
         <h1>Аналитический отчёт колл-центра</h1>
       </div>
     </div>
@@ -11843,12 +11843,31 @@ const reportServer = (() => {
       return call.status === 'Пропущенный звонок' && call.sec > inboundSpamMax;
     }
 
+    function inboundLineSummary(report) {
+      const line = report.inboundLine;
+      if (!report.serverVersion || line?.spamMaxSeconds !== inboundSpamMax) return null;
+      const validCount = n => Number.isSafeInteger(n) && n >= 0;
+      const valid = (groups, validKey) => groups && typeof groups === 'object' && !Array.isArray(groups)
+        && Object.entries(groups).every(([key, row]) => validKey(key) && validCount(row?.inMiss) && validCount(row?.inSpam));
+      if (!valid(line.days, day => report.allDates.includes(day)) ||
+          !valid(line.hours, hour => /^(-1|[0-9]|1[0-9]|2[0-3])$/.test(hour))) return null;
+      const count = (groups, key) => Object.values(groups).reduce((sum, row) => sum + row[key], 0);
+      return ['inMiss', 'inSpam'].every(key => count(line.days, key) === count(line.hours, key)) ? line : null;
+    }
+
     function buildInboundDashboard(report, profile) {
-      const days = inboundRows(report, 'masha', false, profile);
-      const hours = inboundRows(report, 'masha', false, profile, true);
+      const line = inboundLineSummary(report);
+      const lineMissing = Boolean(report.serverVersion && !line);
+      const days = inboundRows(report, 'masha', false, profile, false, line?.days);
+      const hours = inboundRows(report, 'masha', false, profile, true, line?.hours);
       const sum = key => days.reduce((total, row) => total + row[key], 0);
       const totals = Object.fromEntries(['inAll', 'inAcc', 'inMiss', 'inSpam', 'inMinNum', 'outAll', 'out40'].map(key => [key, sum(key)]));
-      return { profile, days, hours, totals };
+      if (lineMissing) {
+        for (const row of [totals, ...days, ...hours]) {
+          row.inAll = row.inMiss = row.inSpam = null;
+        }
+      }
+      return { profile, days, hours, totals, lineMissing };
     }
 
     function inboundBonusBadge(totals) {
@@ -11889,7 +11908,7 @@ const reportServer = (() => {
       badge.onmouseleave = badge.onblur = guide.onmouseleave = dismiss;
     }
 
-    function renderInboundPersonal({ profile, days, hours, totals: t }) {
+    function renderInboundPersonal({ profile, days, hours, totals: t, lineMissing }) {
       const content = document.getElementById('tabContent');
       const rate = row => row.inAll > row.inSpam ? pct(row.inAcc, row.inAll - row.inSpam) : '—';
       const average = row => row.inAcc ? (row.inMinNum / row.inAcc).toFixed(1) : '—';
@@ -11900,20 +11919,24 @@ const reportServer = (() => {
         <div class="filters-card" style="justify-content:space-between">
           <div><div style="font-size:11px;font-weight:700;color:var(--primary);text-transform:uppercase;letter-spacing:.8px">Личный кабинет сотрудника • Входящая линия</div>
             <div id="staffDashboardName" tabindex="-1" style="font-size:20px;font-weight:800;margin-top:2px"></div></div>
-          <span>Смен со звонками: <b>${days.length}</b></span>
+          <span>${lineMissing ? 'Только личные звонки' : `Смен со звонками: <b>${days.length}</b>`}</span>
         </div>`;
       const name = content.querySelector('#staffDashboardName');
       name.textContent = profile.name;
       name.focus();
+      if (lineMissing) {
+        content.insertAdjacentHTML('beforeend', `<div class="section-card" role="status">Сервер не передал сводку по линии. Доля принятых и коэффициент премии будут доступны после обновления API и повторного входа.</div>`);
+        if (!days.length) return;
+      }
       if (!days.length) {
         content.insertAdjacentHTML('beforeend', '<div class="section-card">В этом месяце в ваши смены звонков пока нет.</div>');
         return;
       }
       content.insertAdjacentHTML('beforeend', `
         <div class="kpi-grid">
-          ${card('Принято мной', numFmt(t.inAcc), (t.inAcc / days.length).toFixed(1) + ' за смену')}
-          ${card('Доля принятых', rate(t) + inboundBonusBadge(t), numFmt(t.inAll - t.inSpam) + ' входящих без спама')}
-          ${card(`Пропуски линии ${inboundMissLabel}`, numFmt(t.inMiss), `Спам ${inboundSpamLabel}: ` + numFmt(t.inSpam))}
+          ${card('Принято мной', numFmt(t.inAcc), lineMissing ? 'За период' : (t.inAcc / days.length).toFixed(1) + ' за смену')}
+          ${card('Доля принятых', lineMissing ? '—' : rate(t) + inboundBonusBadge(t), lineMissing ? 'Нет сводки по линии' : numFmt(t.inAll - t.inSpam) + ' входящих без спама')}
+          ${card(`Пропуски линии ${inboundMissLabel}`, lineMissing ? '—' : numFmt(t.inMiss), `Спам ${inboundSpamLabel}: ` + (lineMissing ? '—' : numFmt(t.inSpam)))}
           ${card('На входящих, мин', numFmt(Math.round(t.inMinNum)), average(t) + ' мин за разговор')}
           ${card('Мои исходящие', numFmt(t.outAll), 'От 40 с: ' + numFmt(t.out40))}
         </div>
@@ -11937,14 +11960,14 @@ const reportServer = (() => {
         const peak = Math.max(1, ...rows.map(row => row.inAll));
         const label = key => byHour ? (key >= 0 ? String(key).padStart(2, '0') + ':00' : 'Без времени') : fmtDate(key);
         const cells = row => `<td style="color:var(--success)">${row.inAcc}</td><td>${rate(row)}</td>
-          <td style="color:var(--primary)">${row.inMiss}</td><td>${row.inSpam}</td>
+          <td style="color:var(--primary)">${row.inMiss ?? '—'}</td><td>${row.inSpam ?? '—'}</td>
           <td>${row.inMinNum.toFixed(1)}</td><td>${average(row)}</td><td>${row.outAll}</td><td>${row.out40}</td>`;
         content.querySelector('table').innerHTML = `
           <thead><tr><th>${byHour ? 'Час за месяц' : 'Дата'}</th><th>Входящие</th><th>Принято</th><th>Доля</th>
             <th>Пропуски ${inboundMissLabel}</th><th>Спам ${inboundSpamLabel}</th><th>Входящие, мин</th><th>Мин за разговор</th><th>Исходящие</th><th>Из них ≥ 40 с</th></tr></thead>
           <tbody>${rows.map(row => `<tr><td>${label(row.date)}</td>
-            <td style="background:linear-gradient(to right,#ffe4e6 ${100 * row.inAll / peak}%,transparent 0)">${row.inAll}</td>${cells(row)}</tr>`).join('')}</tbody>
-          <tfoot><tr><td>Итого</td><td>${t.inAll}</td>${cells(t)}</tr></tfoot>`;
+            <td style="background:linear-gradient(to right,#ffe4e6 ${100 * row.inAll / peak}%,transparent 0)">${row.inAll ?? '—'}</td>${cells(row)}</tr>`).join('')}</tbody>
+          <tfoot><tr><td>Итого</td><td>${t.inAll ?? '—'}</td>${cells(t)}</tr></tfoot>`;
       }
       buttons.forEach((button, index) => { button.onclick = () => showRows(Boolean(index)); });
       showRows(false);
@@ -11952,7 +11975,7 @@ const reportServer = (() => {
 
     // Вкладка 2.1: Входящая линия — Отчёт по дням (Всего/Сотрудник)
 
-    function inboundRows(report, inboundMode, inboundHoursOnly, employee = null, byHour = false) {
+    function inboundRows(report, inboundMode, inboundHoursOnly, employee = null, byHour = false, lineCounts = null) {
       const { allDates, ref, calls } = report;
 
       const isMashaWork = (c) => c.workTime === 'работает' && c.workShift === 'работает';
@@ -11982,6 +12005,12 @@ const reportServer = (() => {
         const key = byHour ? call.hour : call.date;
         if (!groups.has(key)) groups.set(key, []);
         groups.get(key).push(call);
+      }
+      // Могут быть часы только с пропусками, без единого личного звонка.
+      if (byHour && lineCounts) {
+        for (const hour of Object.keys(lineCounts).map(Number)) {
+          if (!groups.has(hour)) groups.set(hour, []);
+        }
       }
       const keys = byHour ? [...groups.keys()].sort((a, b) => a - b) : allDates;
       const maxD = allDates.filter(d => groups.has(d) || inboundHoursOnly && calls.some(c => c.date === d)).pop();
@@ -12014,9 +12043,12 @@ const reportServer = (() => {
 
 
 
-        const inMiss = inAll.filter(isInboundMiss);
-
-        const inSpam = inAll.filter(isInboundSpam);
+        // Сводка всей линии уже включает личные пропуски сотрудника.
+        const inMiss = lineCounts ? lineCounts[d]?.inMiss ?? 0 : inAll.filter(isInboundMiss).length;
+        const inSpam = lineCounts ? lineCounts[d]?.inSpam ?? 0 : inAll.filter(isInboundSpam).length;
+        const incoming = lineCounts
+          ? inAll.filter(c => c.status !== 'Пропущенный звонок').length + inMiss + inSpam
+          : inAll.length;
 
 
 
@@ -12054,7 +12086,7 @@ const reportServer = (() => {
 
         return {
 
-          date: d, inAll: inAll.length, inAcc: inAcc.length, inMiss: inMiss.length, inSpam: inSpam.length,
+          date: d, inAll: incoming, inAcc: inAcc.length, inMiss, inSpam,
 
           outAll: outAll.length, out40: out40.length,
 
